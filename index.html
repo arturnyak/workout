@@ -242,7 +242,10 @@ async function sync(manual) {
     cfg.lastError = String(e.message || e);
     if (manual) toast('Backup failed: ' + cfg.lastError);
   } finally {
-    syncing = false; saveCfg(); render();
+    syncing = false; saveCfg();
+    // Do not rebuild the screen while the user types (weight field, settings) or on the Done screen.
+    const ae = document.activeElement, typing = ae && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName);
+    if (doneId || typing || P) renderStatus(); else render();
     if (syncAgain) sync();
   }
 }
@@ -268,10 +271,15 @@ window.addEventListener('online', () => sync());
   const h = new URLSearchParams(location.hash.slice(1));
   const url = h.get('url'), key = h.get('key');
   history.replaceState(null, '', location.pathname + location.search);
-  if (url && key && /^https:\/\/script\.google(usercontent)?\.com\//.test(url) || (url && key && qs.get('testbackend'))) {
-    cfg.url = url; cfg.key = key; cfg.lastError = ''; saveCfg();
-    setTimeout(() => toast('Backup is set up'), 300);
-  }
+  const google = /^https:\/\/script\.google\.com\//.test(url || '');
+  const local = location.hostname === 'localhost' && /^http:\/\/localhost:\d+\//.test(url || ''); // test only
+  if (!url || !key || !(google || local)) { setTimeout(() => toast('Setup link is not valid'), 300); return; }
+  if (cfg.url === url && cfg.key === key) { setTimeout(() => toast('Backup is already set up'), 300); return; }
+  const msg = (cfg.url ? 'Change the backup to this new Google script?' : 'Set up the backup to your Google Drive?') +
+    '\n\n' + new URL(url).host + '\n\nAll workouts and weights will be sent there.';
+  if (!confirm(msg)) return;
+  cfg.url = url; cfg.key = key; cfg.lastError = ''; saveCfg();
+  setTimeout(() => toast('Backup is set up'), 300);
 })();
 
 /* ================= session logic ================= */
