@@ -3,9 +3,11 @@
  * Saves the app data in Google Drive:
  *   My Drive / Workout / Weight              (Google Sheet: date, kg)
  *   My Drive / Workout / backup / workout-backup.json             (full data, for restore)
- *   My Drive / Workout / backup / workout-backup-YYYY-MM-DD.json  (one copy per day)
+ *   My Drive / Workout / backup / workout-backup-YYYY-MM-DD.json  (one copy per day, the last 7)
  *
- * The script never deletes data: it merges what the phone sends with what is
+ * Older daily copies go to the Drive trash. The main file always has all data.
+ *
+ * The script never deletes records: it merges what the phone sends with what is
  * already in Drive (per record, the newer one wins) and sends the result back.
  * A new, empty phone therefore gets all the old data on its first backup.
  *
@@ -17,6 +19,7 @@ const ROOT_NAME = 'Workout';
 const BACKUP_NAME = 'backup';
 const MAIN_FILE = 'workout-backup.json';
 const SHEET_NAME = 'Weight';
+const KEEP_DAYS = 7;
 
 /** Run once in the editor. Makes the key and the folders. */
 function setup() {
@@ -79,6 +82,7 @@ function doPost(e) {
     const dayFile = findFile_(f.backup, dayName);
     if (dayFile) dayFile.setContent(text);
     else f.backup.createFile(dayName, text, 'application/json');
+    trashOldCopies_(f.backup);
 
     writeWeightSheet_(f.root, merged);
 
@@ -147,7 +151,19 @@ function childFolder_(parent, name) {
 
 function findFile_(folder, name) {
   const it = folder.getFilesByName(name);
-  return it.hasNext() ? it.next() : null;
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; }
+  return null;
+}
+
+/** Keeps the newest KEEP_DAYS daily copies. Touches only files with the exact daily name. */
+function trashOldCopies_(folder) {
+  const days = [], it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (/^workout-backup-\d{4}-\d{2}-\d{2}\.json$/.test(f.getName()) && !f.isTrashed()) days.push(f);
+  }
+  days.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });
+  days.slice(KEEP_DAYS).forEach(function (f) { f.setTrashed(true); });
 }
 
 function json_(obj) {

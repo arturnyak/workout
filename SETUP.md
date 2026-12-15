@@ -5,7 +5,7 @@ it sends all data to your Google Drive:
 
 - `Workout/Weight`: a Google Sheet with the date and the weight in kg.
 - `Workout/backup/workout-backup.json`: all data, used to restore it.
-- `Workout/backup/workout-backup-YYYY-MM-DD.json`: one copy for each day.
+- `Workout/backup/workout-backup-YYYY-MM-DD.json`: one copy for each of the last 7 days.
 
 The backup never deletes data. It merges the phone data with the Drive data.
 
@@ -28,22 +28,19 @@ The backup never deletes data. It merges the phone data with the Drive data.
     - Execute as: **Me**
     - Who has access: **Anyone**
 11. Click **Deploy**. Copy the **Web app URL** (it ends with `/exec`).
-12. In the toolbar, select the function `setupLink`. Click **Run**.
-13. The execution log shows a "Setup link". Copy it.
-14. Send the link to your phone, for example in an email to yourself.
+12. In the toolbar, select the function `setup` again. Click **Run**. The execution log shows the same `Key:`.
+13. Send the URL and the key to your phone, for example in an email to yourself.
 
-The link contains your key. Do not share it. A person with the key can read and change your backup.
+Do not share the key. A person with the key can read and change your backup.
 
 ## Part 2: the phone (one time)
 
 1. Open https://arturnyak.github.io/workout/ in **Chrome**.
 2. Tap the menu (three dots), then tap **Add to home screen** > **Install**.
-3. Open the setup link from part 1 in Chrome. The app shows "Backup is set up".
-4. Open the app from the home screen. After a few seconds, the Today screen shows "Backup: today …".
+3. Open the app. In **Settings**, paste the Web app URL and the key. Tap **Save**.
+4. After a few seconds, the Today screen shows "Backup: today …".
 5. Turn on airplane mode and open the app. It must open with no internet.
 6. Turn off airplane mode.
-
-If the link does not work: open **Settings** in the app, paste the Web app URL and the key, and tap **Save**.
 
 ## A new phone
 
