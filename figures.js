@@ -43,7 +43,9 @@ const Figures = (() => {
 
   /* ---- exercises: v view, k key poses (loop), d seconds per move, how = short text ---- */
   const X = {};
-  const add = (name, v, k, how, more) => { X[name] = o({ v, k, how, d: 1.1 }, more || {}); };
+  // Slow tempo: strength moves and stretches run at SLOW speed, fast moves (d < 1) keep their speed.
+  const SLOW = 2.4;
+  const add = (name, v, k, how, more) => { const x = X[name] = o({ v, k, how, d: 1.1 }, more || {}); if (x.d >= 1) x.d *= SLOW; };
 
   // warmup
   add('dynamic side bends', 'f', both(o(FR, { f: [84, 134], F: [116, 134] }), { p: [103, 78], t: -28, h: [66, 78], H: [52, 14], E: [84, 22], f: [84, 134], F: [116, 134] }), 'Feet apart. Bend to one side, the other arm goes over the head. Change sides.');
@@ -161,6 +163,53 @@ const Figures = (() => {
   const SB = { p: [78, 129], t: 5, h: [108, 112], f: [116, 134], k: [102, 114], F: [119, 134], K: [105, 114] };
   add('seated lower back stretch', 's', [SB, o(SB, { t: 48, c: 12, h: [124, 128] })], 'Sit, knees bent. Round the back and let the body go forward. Breathe.', { d: 1.8 });
 
+  /* ---- more base exercises ---- */
+  const PD = { p: [102, 124], t: 83, h: [140, 134], f: [46, 131], F: [49, 131] };
+  add('full push-up', 's', [PL, PD], 'Hands below the shoulders, body in one line. Chest down to the floor, then push up.');
+  add('incline push-up', 's', [{ p: [104, 87], t: 40, h: [142, 95], f: [67, 131], F: [70, 131] }, { p: [111, 97], t: 52, h: [142, 95], f: [67, 131], F: [70, 131] }], 'Hands on a stable couch, table or step. Body in one line. The higher the hands, the easier.', { prop: 'bench' });
+  add('split squat', 's', [{ p: [90, 82], t: 0, h: [93, 120], f: [116, 134], F: [58, 130] }, o(LUNGE, { F: [58, 130] })], 'One foot in front, one behind, feet stay there. Go straight down, then up. Change sides at half time.');
+  add('single-leg glute bridge', 's', [o(SU, { F: [148, 100] }), o(BR, { F: [146, 85] })], 'On the back, one foot on the floor, the other leg long. Lift the hips. Change sides at half time.');
+  add('calf raise', 's', [ST, o(ST, { p: [102, 69], h: [105, 108], f: [102, 127], F: [106, 127], ft: 48 })], 'Stand tall. Lift the heels slowly, then go down slowly. Hold a wall for balance. Stop if it hurts.');
+  add('single-leg stand', 's', [o(ST, { k: [126, 73], f: [123, 101], h: [128, 62], H: [74, 62] }), o(ST, { k: [126, 71], f: [123, 99], h: [128, 60], H: [74, 64] })], 'Stand on one leg, the other knee up. Stay tall and still. Change sides at half time.', { d: 1.6 });
+  add('feet-raised table rows', 's', [{ p: [100, 106], t: -87, h: [62, 64], f: [156, 108], F: [158, 108] }, { p: [103, 91], t: -78, h: [62, 64], f: [156, 108], F: [158, 108] }], 'Under a strong table, feet on a chair. Body straight, pull the chest to the edge.', { prop: 'tablebox' });
+  const WK = { p: [100, 79], t: 3, f: [119, 133], F: [80, 130], h: [84, 110], H: [122, 108] };
+  add('brisk walk', 's', [WK, ST, swap(WK), ST], 'Walk fast enough that you breathe deeper but can still speak. Outside, not in the timer.', { d: .4, hold: 0 });
+  add('hip thrust', 's', [{ p: [82, 126], t: -43, h: [78, 122], f: [120, 134], F: [123, 134] }, { p: [95, 103], t: -83, h: [92, 99], f: [120, 134], F: [123, 134] }], 'Shoulders on a couch, feet on the floor. Lift the hips until the body is flat, squeeze, go down.', { prop: 'couch' });
+  add('prayer pulse', 'f', [X['sumo squat'].k[1], o(X['sumo squat'].k[1], { p: [100, 99], h: [98, 79], H: [102, 79], e: [80, 83], E: [120, 83] })], 'Stay low in a wide squat, hands together. Small moves up and down.', { d: .7 });
+  add('single leg push up', 's', [o(PL, { f: [46, 112] }), o(PD, { f: [44, 112] })], 'Push-up with one leg off the floor. Change legs at half time.');
+  add('suitcase sit up', 's', [o(SU, { t: -84, h: [98, 122], k: [108, 104], f: [134, 114], K: [110, 105], F: [137, 115] }), X['extended suitcase crunch'].k[1]], 'On the back, knees bent, feet off the floor. Bring the chest to the knees, then go down.', { d: 1.2 });
+  add('scissor kicks', 's', [o(SL, { f: [146, 102], F: [153, 127] }), o(SL, { f: [153, 127], F: [146, 102] })], 'On the back, legs straight. One leg up, one leg low, then change.', { d: .6 });
+  add('elbow to knee bird dogs', 's', [o(Q, { k: [47, 101], f: [18, 97], H: [153, 86] }), o(Q, { p: [75, 103], k: [99, 118], f: [72, 126], E: [112, 114], H: [124, 103] })], 'On hands and knees. Opposite arm and leg long, then elbow and knee together. Change sides at half time.');
+  /* ---- bar work: own coordinates, bar at y = 0, scaled to fit ---- */
+  const hang = y => ({ p: [100, y + 40], t: 0, h: [80, 0], H: [120, 0], f: [95, y + 98], F: [105, y + 98] });
+  const bar = (n, v, k, how, m) => add(n, v, k, how, o({ prop: 'bar' }, m || {}));
+  bar('dead hang', 'f', [hang(39), o(hang(39), { p: [102, 79], f: [98, 137], F: [108, 137] })], 'Hang from the bar with straight arms. Breathe. Keep the feet on the floor or a chair to make it easier.', { d: 1.6 });
+  bar('scapular pull', 'f', [hang(40), hang(34)], 'Hang with straight arms. Pull only the shoulders down, the body goes up a little. Arms stay straight.');
+  bar('arch hang', 's', [{ p: [100, 79], t: 0, h: [100, 0], f: [98, 137], F: [101, 137] }, { p: [89, 76], t: 22, c: -6, h: [100, 0], f: [64, 124], F: [67, 125] }], 'Hang, pull the shoulders down and lift the chest to the bar. Arms stay straight.');
+  bar('top hold', 'f', [hang(12), hang(13)], 'Step up so that the chin is above the bar. Hold there. Do not hold the breath.', { d: 1.6 });
+  bar('negative pull-up', 'f', [hang(12), hang(39)], 'Step up so that the chin is above the bar. Go down as slowly as you can. Step up again.', { d: 1.8 });
+  bar('band pull-up', 'f', [hang(39), hang(12)], 'A strong band on the bar, feet in the band. Pull the chin above the bar, go down slowly.', { band: 1 });
+  bar('chin-up', 's', [{ p: [97, 79], t: 2, h: [102, 0], f: [94, 137], F: [97, 137] }, { p: [89, 51], t: 6, h: [102, 0], f: [84, 109], F: [87, 109] }], 'Palms to your face. Pull the chin above the bar, go down slowly.');
+  bar('pull-up', 'f', [hang(39), hang(12)], 'Palms away from you. Start from straight arms, chin above the bar, go down slowly. Legs not crossed.');
+  const SUP = { p: [100, 0], t: 0, h: [102, 0], f: [94, 57], F: [97, 57] }, DIP = { p: [92, 23], t: 21, h: [102, 0], f: [72, 72], F: [75, 73] };
+  add('support hold', 's', [SUP, o(SUP, { p: [100, -1] })], 'On two bars, arms straight, shoulders down. Hold.', { prop: 'dip', d: 1.6 });
+  add('negative dip', 's', [SUP, DIP], 'Start high with straight arms. Go down as slowly as you can. Step up again.', { prop: 'dip', d: 1.8 });
+  add('dip', 's', [SUP, DIP], 'Go down until the upper arms are level, lean forward a little. Push up.', { prop: 'dip' });
+  bar('hanging knee raise', 's', [{ p: [100, 79], t: 0, h: [100, 0], f: [101, 137], F: [104, 137] }, { p: [98, 79], t: 3, h: [100, 0], k: [125, 66], f: [123, 95], K: [127, 67], F: [126, 96] }], 'Hang. Lift the knees above the hips, go down slowly. Do not swing.');
+  bar('hanging leg raise', 's', [{ p: [100, 79], t: 0, h: [100, 0], f: [101, 137], F: [104, 137] }, { p: [96, 79], t: 6, h: [100, 0], f: [153, 72], F: [153, 75] }], 'Hang. Lift the straight legs to hip height, go down slowly. Do not swing.');
+  add('pike push-up', 's', [{ p: [78, 77], t: 133, h: [130, 133], f: [60, 131], F: [63, 131] }, { p: [86, 79], t: 147, h: [130, 133], f: [60, 131], F: [63, 131] }], 'Hips high. Bend the elbows, the head goes down in front of the hands. Push up.');
+  bar('chest-to-bar pull-up', 'f', [hang(39), hang(2)], 'Pull higher than a pull-up, until the chest touches the bar. Go down slowly.');
+  bar('explosive pull-up', 'f', [hang(39), hang(-3)], 'Pull up as fast and as high as you can. Go down with control.', { d: .6, hold: .4 });
+  bar('weighted pull-up', 'f', [hang(39), hang(12)], 'A pull-up with extra weight on a belt or in a backpack. Start with very little.', { weight: 1 });
+  bar('false grip hang', 'f', [hang(37), o(hang(37), { p: [102, 77], f: [98, 135], F: [108, 135] })], 'Wrists on top of the bar, hands bent over it. Hang with this grip.', { d: 1.6 });
+  const MS = { p: [94, -1], t: 4, h: [100, 0], f: [84, 56], F: [87, 56] }, MD = { p: [88, 22], t: 25, h: [100, 0], f: [76, 78], F: [79, 79] };
+  bar('straight bar dip', 's', [MS, MD], 'Above one bar, arms straight, hips at the bar. Go down until the chest is at the bar. Push up.');
+  const MU = [{ p: [98, 79], t: 2, h: [100, 0], f: [96, 137], F: [99, 137] }, { p: [80, 44], t: 5, h: [100, 0], f: [84, 101], F: [87, 101] }, { p: [80, 24], t: 38, h: [100, 0], f: [74, 81], F: [77, 81] }, MS];
+  const loop = k => k.concat([k[2], k[1]]);
+  bar('jumping muscle-up', 's', loop([{ p: [94, 66], t: 5, h: [100, 0], f: [92, 114], F: [95, 114] }, MU[1], MU[2], MS]), 'Stand on a box. Jump, pull the bar to the hips, chest over the bar, push up.', { box: 1, d: .7 });
+  bar('negative muscle-up', 's', loop(MU), 'Start above the bar. Go down slowly: dip, chest behind the bar, hang. Step up again.', { d: 1.2 });
+  bar('strict muscle-up', 's', loop(MU), 'No swing. Pull high, chest over the bar, then push up to straight arms.', { d: .9 });
+
   /* ---- solver ---- */
   const lerp = (a, b, u) => a + (b - a) * u, mix = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
   function ik(a, b, L, side) { // returns [middle joint, end]
@@ -175,7 +224,7 @@ const Figures = (() => {
   }
   function solve(v, q) {
     const rad = (q.t || 0) * Math.PI / 180, u = [Math.sin(rad), -Math.cos(rad)], r = [-u[1], u[0]]; // u up the spine, r to the front/right
-    const tl = q.tl || TORSO, s = [q.p[0] + u[0] * tl, q.p[1] + u[1] * tl], J = { p: q.p, s, u, r, c: q.c || 0, pt: q.pt || 0, nolegs: q.nolegs };
+    const tl = q.tl || TORSO, s = [q.p[0] + u[0] * tl, q.p[1] + u[1] * tl], J = { p: q.p, s, u, r, c: q.c || 0, pt: q.pt || 0, ft: q.ft || 0, nolegs: q.nolegs };
     const ha = rad + ((q.hd || 0) * Math.PI / 180) + (q.c || 0) * .02, hu = [Math.sin(ha), -Math.cos(ha)];
     J.head = [s[0] + hu[0] * HEAD, s[1] + hu[1] * HEAD];
     const limb = (root, end, mid, L, side) => {
@@ -202,7 +251,7 @@ const Figures = (() => {
       const l = lerp(Math.hypot(...va), Math.hypot(...vb), u), t = ang(Math.atan2(va[1], va[0]), Math.atan2(vb[1], vb[0]));
       return [r[0] + Math.cos(t) * l, r[1] + Math.sin(t) * l];
     };
-    const J = { nolegs: A.nolegs, c: lerp(A.c, B.c, u), pt: A.pt && B.pt };
+    const J = { nolegs: A.nolegs, c: lerp(A.c, B.c, u), pt: A.pt && B.pt, ft: lerp(A.ft, B.ft, u) };
     J.p = mix(A.p, B.p, u); J.s = seg(J.p, A.p, A.s, B.p, B.s); J.head = seg(J.s, A.s, A.head, B.s, B.head);
     const d = [J.s[0] - J.p[0], J.s[1] - J.p[1]], l = Math.hypot(...d) || 1; J.u = [d[0] / l, d[1] / l]; J.r = [-J.u[1], J.u[0]];
     const off = k => [0, 1].map(i => mix(A[k][i], B[k][i], u));
@@ -223,6 +272,8 @@ const Figures = (() => {
     return J;
   }
   function bend(a, b, near, L) {
+    const c0 = mix(a, b, .5);
+    if (Math.hypot(c0[0] - near[0], c0[1] - near[1]) < 3) return near; // straight in both key poses
     const x = ik(a, b, L, 1)[0], y = ik(a, b, L, -1)[0];
     const dx = Math.hypot(x[0] - near[0], x[1] - near[1]), dy = Math.hypot(y[0] - near[0], y[1] - near[1]);
     const c = dx < dy ? x : y; return Math.min(dx, dy) < 9 ? c : near;
@@ -233,21 +284,29 @@ const Figures = (() => {
   const NEAR = '#e8ecf1', FAR = '#7d8896', BODY = '#9be15d';
   function svg(def, J) {
     const line = (pts, w, c) => '<path d="M' + pts.map(pt).join('L') + '" stroke="' + c + '" stroke-width="' + w + '"/>';
-    const f = def.v === 'f';
+    const f = def.v === 'f', air = def.prop === 'bar' || def.prop === 'dip', GR = '#3a4552';
     const leg = (l, c) => {
       let s = line([l[0], l[1]], 10, c) + line([l[1], l[2]], 8, c);
       if (!f) { // foot: forward from the shin, or long when pointed
-        const d = [l[2][0] - l[1][0], l[2][1] - l[1][1]], m = Math.hypot(...d) || 1, w = J.pt ? [d[0] / m, d[1] / m] : [d[1] / m, -d[0] / m];
-        s += line([l[2], [l[2][0] + w[0] * 9, Math.min(135, l[2][1] + w[1] * 9)]], 6, c);
+        const d = [l[2][0] - l[1][0], l[2][1] - l[1][1]], m = Math.hypot(...d) || 1, a = J.ft * Math.PI / 180, w = J.pt ? [d[0] / m, d[1] / m] : J.ft ? [Math.cos(a), Math.sin(a)] : [d[1] / m, -d[0] / m];
+        s += line([l[2], [l[2][0] + w[0] * 9, Math.min(air ? 999 : 135, l[2][1] + w[1] * 9)]], 6, c);
       }
       return s;
     };
     const arm = (a, c) => line([a[0], a[1]], 7, c) + line([a[1], a[2]], 6, c);
     let g = '';
     if (def.top) g += '<rect x="66" y="2" width="68" height="147" rx="8" fill="#232a33"/>';
-    else g += '<path d="M8 139.5H192" stroke="#3a4552" stroke-width="3"/>';
+    else if (!air || def.prop === 'dip' || def.box) g += '<path d="M8 139.5H192" stroke="#3a4552" stroke-width="3"/>';
     if (def.prop === 'wall') g += '<path d="M72 20V139" stroke="#3a4552" stroke-width="6"/>';
-    if (def.prop === 'table') g += '<path d="M62 60H192M186 60V138" stroke="#3a4552" stroke-width="6"/>';
+    const rect = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="' + GR + '"/>';
+    if (def.prop === 'bench') g += rect(134, 99, 56, 39);
+    if (def.prop === 'couch') g += rect(8, 106, 50, 32);
+    if (def.prop === 'tablebox') g += rect(146, 115, 30, 23);
+    if (def.box) g += rect(74, 119, 46, 19);
+    if (def.prop === 'dip') g += '<path d="M62 3H146M70 3V138M138 3V138" stroke="' + GR + '" stroke-width="6"/>';
+    if (def.prop === 'bar') g += f ? '<path d="M40 0H160" stroke="#8b95a3" stroke-width="6"/>' : '<circle cx="100" cy="0" r="5" fill="#8b95a3"/>';
+    if (def.band) g += '<path d="M100 0L' + pt(J.l1[2]) + 'M100 0L' + pt(J.l2[2]) + '" stroke="#5aa9ff" stroke-width="3"/>';
+    if (def.prop === 'table' || def.prop === 'tablebox') g += '<path d="M62 60H192M186 60V138" stroke="#3a4552" stroke-width="6"/>';
     const head = '<circle cx="' + n1(J.head[0]) + '" cy="' + n1(J.head[1]) + '" r="9" fill="' + NEAR + '"/>';
     if (f) {
       const body = '<path d="M' + [J.sh[0], J.sh[1], J.hp[1], J.hp[0]].map(pt).join('L') + 'Z" fill="' + BODY + '" stroke="' + BODY + '" stroke-width="8"/>';
@@ -257,6 +316,9 @@ const Figures = (() => {
       g += arm(J.a2, FAR) + leg(J.l2, FAR) + line([J.s, J.head], 7, NEAR) +
         '<path d="M' + pt(J.p) + 'Q' + pt(m) + ' ' + pt(J.s) + '" stroke="' + BODY + '" stroke-width="16"/>' + leg(J.l1, NEAR) + head + arm(J.a1, NEAR);
     }
+    if (def.weight) g += '<circle cx="' + n1(J.p[0]) + '" cy="' + n1(J.p[1] + 24) + '" r="10" fill="#5aa9ff"/>';
+    if (def.prop === 'bar' && !f) g += '<circle cx="100" cy="0" r="5" fill="#8b95a3"/>';
+    if (air) g = '<g transform="translate(30 47) scale(.69)">' + g + '</g>';
     return '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' + g + '</g>';
   }
   function frame(name, sec) {
@@ -266,7 +328,7 @@ const Figures = (() => {
     const x = (sec % (per * n)) / per, i = Math.floor(x);
     let u = Math.min(1, (x - i) * per / def.d);
     if (!def.linear) u = u * u * (3 - 2 * u);
-    return svg(def, blend(def.J[i], def.J[(i + 1) % n], u, !def.top));
+    return svg(def, blend(def.J[i], def.J[(i + 1) % n], u, !def.top && def.prop !== 'bar' && def.prop !== 'dip'));
   }
   let raf = 0, cur = null, t0 = 0, last = 0;
   function play(el, name) { // one figure at a time; call again with the same values is free
