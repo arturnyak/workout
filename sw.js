@@ -1,6 +1,6 @@
 // Offline cache for the Workout app. Change VERSION on each publish.
-const VERSION = 'workout-1.0.0';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'workout-1.1.0';
+const FILES = ['./', 'index.html', 'figures.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION)

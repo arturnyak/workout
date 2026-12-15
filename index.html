@@ -40,7 +40,14 @@ label.check{display:flex;gap:12px;align-items:center;padding:8px 0}
 .stat b{display:block;font-size:22px}
 .status{font-size:14px}
 .status.bad{color:var(--warn)} .status.good{color:var(--ok)}
-ol.list{margin:0;padding-left:22px} ol.list li{padding:3px 0}
+.ex{display:flex;align-items:center;gap:12px;width:100%;background:none;text-align:left;padding:4px 0;border-radius:8px}
+.ex svg{width:72px;height:54px;flex:none;background:var(--card2);border-radius:8px}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:15;display:none;align-items:flex-end;justify-content:center}
+#sheet.show{display:flex}
+#sheet>div{background:var(--card);border-radius:20px 20px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:94vh;overflow:auto}
+#shFig{aspect-ratio:4/3;margin:8px 0 12px} #shFig svg,#pFig svg{width:100%;height:100%;display:block}
+#sheet a{display:block;text-align:center;text-decoration:none;margin:14px 0 10px}
+#pFig{width:min(100%,44vh);aspect-ratio:4/3;flex:none}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted)}
 /* bottom nav */
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f12;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -52,21 +59,22 @@ nav button.on{color:var(--accent);font-weight:700}
 #pTop{display:flex;justify-content:space-between;color:var(--muted);font-size:15px}
 #pBar{height:8px;background:var(--card2);border-radius:4px;margin:10px 0 0;overflow:hidden}
 #pBar div{height:100%;background:var(--accent);width:0}
-#pTap{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;user-select:none}
+#pTap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;user-select:none}
 #pPhase{font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-#pName{font-size:40px;font-weight:800;line-height:1.1;margin:10px 0}
+#pName{font-size:clamp(24px,4.2vh,36px);font-weight:800;line-height:1.1;margin:6px 0;min-height:2.2em;display:flex;align-items:center}
 #pHint{font-size:16px;color:var(--muted);min-height:22px;max-width:30ch}
-#pTime{font-size:120px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:16px 0}
+#pTime{font-size:clamp(56px,12vh,110px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:8px 0}
 #pStepBar{width:80%;height:10px;background:var(--card2);border-radius:5px;overflow:hidden}
 #pStepBar div{height:100%;background:var(--accent);width:0}
-#pNext{font-size:20px;margin-top:20px;color:var(--muted)}
+#pNext{font-size:18px;margin-top:12px;color:var(--muted)}
 #pNext b{color:var(--text)}
 #pPaused{font-size:22px;color:var(--warn);font-weight:700;min-height:30px;margin-top:8px}
-#player.rest #pName,#player.change #pName{color:var(--rest)}
-#player.rest #pStepBar div,#player.change #pStepBar div{background:var(--rest)}
+#player.rest #pName,#player.prep #pName{color:var(--rest)}
+#player.rest #pStepBar div,#player.prep #pStepBar div{background:var(--rest)}
 #pBtns{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
 #pBtns button{min-height:64px;font-size:18px}
 #pStop{margin-top:10px;min-height:44px;background:none;color:var(--muted)}
+@media (max-height:700px){#pFig{width:34vh}#pName{font-size:22px;min-height:0;margin:2px 0}#pTime{font-size:52px;margin:4px 0}#pHint{font-size:14px}#pNext{font-size:16px;margin-top:6px}#pPaused{font-size:18px;margin-top:0;min-height:24px}#pBtns button{min-height:52px}#pStop{margin-top:4px}}
 /* calendar */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .h{font-size:12px;color:var(--muted);padding:4px 0}
@@ -94,6 +102,7 @@ nav button.on{color:var(--accent);font-weight:700}
   <div id="pBar"><div></div></div>
   <div id="pTap">
     <div id="pPhase"></div>
+    <div id="pFig"></div>
     <div id="pName"></div>
     <div id="pHint"></div>
     <div id="pTime">0</div>
@@ -109,6 +118,14 @@ nav button.on{color:var(--accent);font-weight:700}
   <button id="pStop">End workout</button>
 </div>
 
+<div id="sheet"><div>
+  <div class="big" id="shName"></div>
+  <div id="shFig"></div>
+  <div id="shHow"></div>
+  <a class="btn" id="shVideo" target="_blank" rel="noopener">Find a real video (needs internet)</a>
+  <button class="primary wide" id="shClose">Close</button>
+</div></div>
+
 <nav id="nav">
   <button data-tab="today">Today</button>
   <button data-tab="weight">Weight</button>
@@ -116,13 +133,13 @@ nav button.on{color:var(--accent);font-weight:700}
   <button data-tab="settings">Settings</button>
 </nav>
 
+<script src="figures.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
-  defaultStart: '2027-01-11',
   warmupAll: ['dynamic side bends','elbow rotations','cross body shoulder stretch','roll down','standing hip rotations','wrist warmup','chest opener with rotations','deep side to side lunge','active calf & hamstring stretch','malasana squat','overhead lat stretch','full lunge leg rolls','lunge with thoracic rotations','90/90 flip hip mobility'],
   cooldownAll: ['lizard lunge','figure 4 stretch','knees to chest stretch','cobra','spinal twist','hip flexor stretch','plank to downward dogs','cat to cow stretch',"child's pose",'seated hamstring stretch','seated lower back stretch','overhead lat stretch'],
   days: {
@@ -158,21 +175,7 @@ const PLAN = {
   // weekday (0 = Sunday) -> day type
   week: ['E','A','B','C','A','B','C'],
   // "change side at half time"
-  sided: ['side plank','side lunge','curtsey lunges','5 oclock lunges','donkey kicks','fire hydrants','side-lying leg raises','wood chops','pendulum hamstring stretch','cross body shoulder stretch','full lunge leg rolls','lunge with thoracic rotations','lizard lunge','figure 4 stretch','hip flexor stretch','spinal twist'],
-  hints: {
-    'good mornings': 'Hands behind head, hip hinge, flat back',
-    'prone Y-T-W raises': 'On the stomach, lift arms in Y, T, W shapes',
-    'reverse snow angels': 'On the stomach, slow arm circles',
-    'table rows': 'Under a strong table, pull the chest to the edge',
-    'hollow body hold': 'Lower back on the floor. Breathe evenly',
-    'elbow plank': 'Breathe evenly, do not hold the breath',
-    'side plank': 'Breathe evenly, do not hold the breath',
-    'high-knee march': 'March, no jump',
-    'step jacks': 'Jumping jacks with steps, no jump',
-    'skater steps': 'Side steps, no jump',
-    'wall sit': 'Back on the wall, knees at 90 degrees',
-    'hip thrust': 'Shoulders on a couch'
-  }
+  sided: ['side plank','side lunge','curtsey lunges','5 oclock lunges','donkey kicks','fire hydrants','side-lying leg raises','wood chops','pendulum hamstring stretch','cross body shoulder stretch','full lunge leg rolls','lunge with thoracic rotations','lizard lunge','figure 4 stretch','hip flexor stretch','spinal twist']
 };
 
 /* ================= utilities ================= */
@@ -200,7 +203,7 @@ const DATA_KEY = 'wk.data', CFG_KEY = 'wk.cfg';
 function emptyData() { return { version: 1, workouts: {}, weights: {} }; }
 let data = load(DATA_KEY, emptyData());
 let cfg = load(CFG_KEY, {});
-cfg = Object.assign({ start: PLAN.defaultStart, voice: true, url: '', key: '', lastSync: 0, lastError: '' }, cfg);
+cfg = Object.assign({ mins: 15, voice: true, url: '', key: '', lastSync: 0, lastError: '' }, cfg);
 function load(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v || def; } catch (e) { return def; } }
 function saveData() { localStorage.setItem(DATA_KEY, JSON.stringify(data)); }
 function saveCfg() { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
@@ -283,27 +286,20 @@ window.addEventListener('online', () => sync());
 })();
 
 /* ================= session logic ================= */
+// The weekday gives the day type. The length is the last one that was chosen.
 function planInfo(dateStr) {
-  const d = parseYmd(dateStr);
-  const type = PLAN.week[d.getDay()];
-  const diff = daysBetween(cfg.start, dateStr);
-  let week = null, minutes = 15, label;
-  if (diff < 0) { label = 'Plan starts ' + niceDate(cfg.start) + '. Test sessions: 15 min.'; }
-  else {
-    week = Math.floor(diff / 7) + 1;
-    minutes = week <= 2 ? 15 : week === 3 ? 20 : 25;
-    label = week <= 4 ? 'Week ' + week : 'Month 2, week ' + (week - 4);
-  }
-  if (type === 'E') minutes = 15;
-  return { type, week, minutes, label };
+  const type = PLAN.week[parseYmd(dateStr).getDay()];
+  return { type, minutes: type === 'E' ? 15 : cfg.mins };
 }
-function st(phase, name, dur) { return { phase, name, dur, sided: PLAN.sided.includes(name), hint: PLAN.hints[name] || '' }; }
+const PREP = { warmup: 5, work: 10, cooldown: 5 }; // seconds to get ready before each exercise
+function st(phase, name, dur) { return { phase, name, dur, sided: PLAN.sided.includes(name) }; }
 function buildSession(type, minutes) {
   const s = [];
+  const add = (phase, name, dur) => { s.push(st('prep', '', PREP[phase])); s.push(st(phase, name, dur)); };
   if (type === 'E') {
-    PLAN.warmupAll.forEach(n => s.push(st('warmup', n, 30)));
-    const m = st('work', 'high-knee march', 120); m.hint = 'Easy pace, no jump'; s.push(m);
-    PLAN.cooldownAll.forEach(n => s.push(st('cooldown', n, 30)));
+    PLAN.warmupAll.forEach(n => add('warmup', n, 30));
+    add('work', 'high-knee march', 120);
+    PLAN.cooldownAll.forEach(n => add('cooldown', n, 30));
     return s;
   }
   const d = PLAN.days[type];
@@ -311,13 +307,12 @@ function buildSession(type, minutes) {
   const main = d.main.concat(minutes >= 20 ? d.main20 : [], minutes >= 25 ? d.main25 : []);
   const rests = minutes >= 25 ? [4, 8, 15] : [4, 8];
   const cd = d.cool.concat(minutes >= 20 ? d.cool20 : [], minutes >= 25 ? d.cool25 : []);
-  wu.forEach(n => s.push(st('warmup', n, 30)));
+  wu.forEach(n => add('warmup', n, 30));
   main.forEach((n, i) => {
-    s.push(st('work', n, 40));
-    s.push(st('change', '', 5));
-    if (rests.includes(i + 1)) s.push(st('rest', 'Rest', 30));
+    add('work', n, 40);
+    if (rests.includes(i + 1)) s.push(st('rest', 'Rest', 20)); // + 10 s to get ready = 30 s
   });
-  cd.forEach(n => s.push(st('cooldown', n, 30)));
+  cd.forEach(n => add('cooldown', n, 30));
   return s;
 }
 const isItem = step => step.phase === 'warmup' || step.phase === 'work' || step.phase === 'cooldown';
@@ -334,9 +329,24 @@ function beep(freq = 880, len = 0.12, vol = 0.25) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + 0.02);
 }
+// Male voice: the Web Speech API has no gender field, so look at the name and the Google voice code.
+const MALE = /\bmale\b|\b(david|mark|guy|daniel|james|george|ryan|alex|fred|arthur|aaron|christopher|eric|roger|steffan|brian|andrew)\b|-x-(iol|iom|tpd|rjs|gbb|gbd)\b/i;
+let voiceCache = null;
+function maleVoice() {
+  const en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  if (!en.length) return null;
+  const m = en.filter(v => MALE.test(v.name + ' ' + v.voiceURI));
+  return m.find(v => /US/i.test(v.lang) && v.localService) || m.find(v => v.localService) || null;
+}
+if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => { voiceCache = null; }; }
 function say(text) {
   if (!cfg.voice || !('speechSynthesis' in window) || SPEED > 1) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 1; speechSynthesis.speak(u); } catch (e) {}
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text), v = voiceCache || (voiceCache = maleVoice());
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'en-US'; u.pitch = 0.6; } // no male voice found: make it deeper
+    speechSynthesis.speak(u);
+  } catch (e) {}
 }
 let wakeLock = null;
 async function lockScreen() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {} }
@@ -345,32 +355,29 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ================= player ================= */
 let P = null; // running session
-function startSession(type, minutes, week) {
+function startSession(type, minutes) {
   audioInit(); lockScreen();
   const steps = buildSession(type, minutes);
-  P = { type, minutes, week, steps, idx: 0, base: 0, t0: performance.now(), paused: false, results: {}, startedAt: Date.now(), beeped: {}, half: false, raf: 0, timer: 0 };
+  P = { type, minutes, steps, idx: 0, base: 0, t0: performance.now(), paused: false, results: {}, startedAt: Date.now(), beeped: {}, half: false, raf: 0, timer: 0 };
   $('#player').classList.add('show');
-  onStepStart(true);
+  onStepStart();
   P.timer = setInterval(tick, 100);
   tick();
 }
 function elapsed() { return P.paused ? P.base : P.base + (performance.now() - P.t0) / 1000 * SPEED; }
 function nextItemIndex(from) { for (let i = from; i < P.steps.length; i++) if (isItem(P.steps[i])) return i; return -1; }
-function onStepStart(first) {
+const spoken = n => n.replace('90/90', 'ninety ninety').replace('5 oclock', "five o'clock").replace('Y-T-W', 'Y, T, W').replace(' + ', ' and ').replace('&', 'and');
+function onStepStart() {
   const s = P.steps[P.idx];
   P.beeped = {}; P.half = false;
-  if (s.phase === 'change' || s.phase === 'rest') {
-    const n = nextItemIndex(P.idx + 1);
-    if (n >= 0) say('Next: ' + P.steps[n].name);
-    beep(660, 0.25);
-  } else {
-    beep(1046, 0.3);
-    if (first) say((s.phase === 'warmup' ? 'Warmup. ' : '') + s.name);
-    else if (s.phase === 'warmup' || s.phase === 'cooldown') {
-      const prev = P.steps[P.idx - 1];
-      say((prev && prev.phase !== s.phase ? (s.phase === 'cooldown' ? 'Cooldown. ' : '') : '') + s.name);
-    } else if (P.idx > 0 && P.steps[P.idx - 1].phase === 'warmup') say('Main part. ' + s.name);
-  }
+  if (s.phase === 'rest') { beep(660, 0.25); say('Rest'); return; }
+  if (s.phase !== 'prep') { beep(1046, 0.3); return; }
+  const next = P.steps[P.idx + 1];
+  let prev = null;
+  for (let i = P.idx - 1; i >= 0 && !prev; i--) if (isItem(P.steps[i])) prev = P.steps[i];
+  const part = !prev || prev.phase !== next.phase ? { warmup: 'Warmup. ', work: 'Main part. ', cooldown: 'Cooldown. ' }[next.phase] : '';
+  beep(660, 0.25);
+  say(part + 'Next: ' + spoken(next.name));
 }
 function finishStep() {
   const s = P.steps[P.idx];
@@ -385,7 +392,7 @@ function tick() {
     P.idx++;
     if (P.idx >= P.steps.length) { endSession('finished'); return; }
     P.base = carry; P.t0 = performance.now();
-    onStepStart(false);
+    onStepStart();
     el = elapsed();
   }
   const s = P.steps[P.idx], rem = s.dur - el;
@@ -399,23 +406,19 @@ function drawPlayer(el) {
   pl.className = 'show ' + s.phase;
   const items = P.steps.filter(isItem).length;
   const done = P.steps.slice(0, P.idx + 1).filter(isItem).length;
-  $('#pCount').textContent = (isItem(s) ? done : done) + ' / ' + items;
+  $('#pCount').textContent = Math.min(items, isItem(s) ? done : done + 1) + ' / ' + items;
   const before = totalSec(P.steps.slice(0, P.idx)) + el, total = totalSec(P.steps);
   $('#pTotal').textContent = mmss(before) + ' / ' + mmss(total);
   $('#pBar div').style.width = (before / total * 100) + '%';
   const nIdx = nextItemIndex(P.idx + 1);
   const next = nIdx >= 0 ? P.steps[nIdx] : null;
-  if (s.phase === 'change' || s.phase === 'rest') {
-    $('#pPhase').textContent = s.phase === 'rest' ? 'Rest' : 'Get ready';
-    $('#pName').textContent = next ? cap(next.name) : 'Done';
-    $('#pHint').textContent = next ? (next.hint || (next.sided ? 'Change side at half time' : '')) : '';
-    $('#pNext').innerHTML = 'Up next';
-  } else {
-    $('#pPhase').textContent = { warmup: 'Warmup', work: 'Main', cooldown: 'Cooldown' }[s.phase];
-    $('#pName').textContent = cap(s.name);
-    $('#pHint').textContent = s.sided ? (el >= s.dur / 2 ? 'Second side' : 'First side · change at half time') : s.hint;
-    $('#pNext').innerHTML = next ? 'Next: <b>' + esc(cap(next.name)) + '</b>' : 'Last one';
-  }
+  const waiting = !isItem(s), show = waiting ? next : s;
+  const part = { warmup: 'Warmup', work: 'Main', cooldown: 'Cooldown' }[show.phase];
+  $('#pPhase').textContent = s.phase === 'rest' ? 'Rest · next' : waiting ? 'Get ready · ' + part : part;
+  $('#pName').textContent = cap(show.name);
+  Figures.play($('#pFig'), show.name);
+  $('#pHint').textContent = !show.sided ? '' : waiting ? '2 sides: change at half time' : el >= s.dur / 2 ? 'Second side' : 'First side · change at half time';
+  $('#pNext').innerHTML = waiting ? '&nbsp;' : next ? 'Next: <b>' + esc(cap(next.name)) + '</b>' : 'Last one';
   $('#pTime').textContent = Math.max(0, Math.ceil(s.dur - el));
   $('#pStepBar div').style.width = Math.min(100, el / s.dur * 100) + '%';
   $('#pPaused').textContent = P.paused ? 'PAUSED · tap to continue' : '';
@@ -430,7 +433,7 @@ function togglePause() {
 }
 function goTo(i) {
   P.idx = i; P.base = 0; P.t0 = performance.now();
-  onStepStart(false); tick();
+  onStepStart(); tick();
 }
 function skip() {
   if (!P) return;
@@ -441,21 +444,21 @@ function skip() {
 }
 function back() {
   if (!P) return;
-  if (elapsed() > 3 && isItem(P.steps[P.idx])) { delete P.results[P.idx]; goTo(P.idx); return; }
-  let i = P.idx - 1;
-  while (i > 0 && !isItem(P.steps[i])) i--;
-  if (i < 0) i = 0;
+  // An exercise starts again from its "get ready" time.
+  let i = P.idx;
+  if (!(isItem(P.steps[i]) && elapsed() > 3)) { i--; while (i > 0 && !isItem(P.steps[i])) i--; }
+  if (i < 1) i = 1;
   delete P.results[i];
-  goTo(i);
+  goTo(i - 1);
 }
 function endSession(status) {
   clearInterval(P.timer);
   const items = [];
   P.steps.forEach((s, i) => { if (isItem(s) && P.results[i]) items.push({ n: s.name, p: s.phase, r: P.results[i] }); });
-  const w = { id: 'w' + P.startedAt, date: qs.get('today') || ymd(P.startedAt), start: P.startedAt, end: Date.now(), type: P.type, minutes: P.minutes, week: P.week, status, pain: false, items, updated: Date.now() };
+  const w = { id: 'w' + P.startedAt, date: qs.get('today') || ymd(P.startedAt), start: P.startedAt, end: Date.now(), type: P.type, minutes: P.minutes, status, pain: false, items, updated: Date.now() };
   data.workouts[w.id] = w; saveData();
   if (status === 'finished') { beep(1046, 0.2); setTimeout(() => beep(1318, 0.4), 220); say('Workout done. Well done!'); }
-  P = null; unlockScreen();
+  P = null; unlockScreen(); Figures.stop();
   $('#player').classList.remove('show');
   showDone(w.id);
   changed();
@@ -466,8 +469,21 @@ $('#pSkip').addEventListener('click', skip);
 $('#pBack').addEventListener('click', back);
 $('#pStop').addEventListener('click', () => { if (P && confirm('End the workout now? The done part is saved.')) endSession('stopped'); });
 
+/* ================= exercise sheet ================= */
+function openSheet(name) {
+  $('#shName').textContent = cap(name);
+  $('#shHow').textContent = Figures.how(name);
+  $('#shVideo').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent('how to ' + name + ' exercise');
+  $('#sheet').classList.add('show');
+  Figures.play($('#shFig'), name);
+  history.pushState({ sheet: 1 }, ''); // the phone's back button closes the sheet, not the app
+}
+window.addEventListener('popstate', () => { $('#sheet').classList.remove('show'); if (!P) Figures.stop(); });
+$('#shClose').addEventListener('click', () => history.back());
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') history.back(); });
+
 /* ================= screens ================= */
-let tab = 'today', pick = null, doneId = null, histMonth = null, histSel = null, chartRange = 30, editDate = null;
+let tab = 'today', doneId = null, histMonth = null, histSel = null, chartRange = 30, editDate = null;
 function render() {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const v = $('#view');
@@ -488,7 +504,7 @@ function lastWeight() { const w = liveWeights(); return w.length ? w[w.length - 
 
 function viewToday() {
   const t = ymd(now()), info = planInfo(t);
-  const mins = info.type === 'E' ? 15 : (pick || info.minutes);
+  const mins = info.minutes;
   const steps = buildSession(info.type, mins);
   const dayTitle = info.type === 'E' ? 'Easy day' : 'Day ' + info.type + ': ' + PLAN.days[info.type].title;
   const doneToday = liveWorkouts().filter(w => w.date === t && w.status === 'finished').length;
@@ -498,17 +514,15 @@ function viewToday() {
     const it = list.filter(x => x.phase === ph);
     if (!it.length) return '';
     const per = ph === 'work' ? (info.type === 'E' ? '2 min' : '40 s') : '30 s';
-    return '<h2>' + title + ' · ' + it.length + ' × ' + per + '</h2><ol class="list">' + it.map(x => '<li>' + esc(cap(x.name)) + (x.sided ? ' <span class="tag">2 sides</span>' : '') + '</li>').join('') + '</ol>';
+    return '<h2>' + title + ' · ' + it.length + ' × ' + per + '</h2>' + it.map(x => '<button class="ex" data-ex="' + esc(x.name) + '"><svg viewBox="0 0 200 150" aria-hidden="true">' + Figures.frame(x.name, Figures.def(x.name).d) + '</svg><span>' + esc(cap(x.name)) + (x.sided ? ' <span class="tag">2 sides</span>' : '') + '</span></button>').join('');
   }).join('');
   return '<h1>' + niceDate(t) + '</h1>' +
-    '<div class="card"><div class="muted small">' + esc(info.label) + '</div>' +
-    '<div class="big" style="margin:6px 0 12px">' + esc(dayTitle) + '</div>' +
-    (info.type === 'E' ? '<div class="muted" style="margin-bottom:12px">Full warmup, 2 min easy march, full cooldown. About 15 min.</div>' :
+    '<div class="card"><div class="big" style="margin:0 0 12px">' + esc(dayTitle) + '</div>' +
+    (info.type === 'E' ? '<div class="muted" style="margin-bottom:12px">Full warmup, 2 min easy march, full cooldown.</div>' :
       '<div class="chips" style="margin-bottom:12px">' + [15, 20, 25].map(m => '<button data-min="' + m + '" class="' + (m === mins ? 'on' : '') + '">' + m + ' min</button>').join('') + '</div>') +
     '<button class="primary wide" id="start">' + (doneToday ? 'Start again' : 'Start') + ' · ' + mmss(totalSec(steps)) + '</button>' +
     (doneToday ? '<div class="muted small" style="margin-top:8px">Done today ✓</div>' : '') + '</div>' +
-    '<div class="row" style="margin-bottom:12px"><div class="stat"><span class="muted small">Streak</span><b>' + streak() + ' days</b></div>' +
-    '<div class="stat"><span class="muted small">Last weight</span><b>' + (lw ? lw.kg.toFixed(1) + ' kg' : '–') + '</b>' + (lw ? '<span class="muted small">' + niceDate(lw.date) + '</span>' : '') + '</div></div>' +
+    '<div class="row" style="margin-bottom:12px"><div class="stat"><span class="muted small">Last weight</span><b>' + (lw ? lw.kg.toFixed(1) + ' kg' : '–') + '</b>' + (lw ? '<span class="muted small">' + niceDate(lw.date) + '</span>' : '') + '</div></div>' +
     '<div id="bstatus" class="status ' + s.cls + '">' + esc(s.txt) + '</div>' +
     '<div class="card" style="margin-top:12px">' + groups + '</div>';
 }
@@ -618,15 +632,14 @@ function viewHistory() {
 function viewSettings() {
   const s = statusText();
   return '<h1>Settings</h1>' +
+    '<div class="card"><b>Workout</b>' +
+    '<label class="check"><input type="checkbox" id="sVoice"' + (cfg.voice ? ' checked' : '') + '> Voice ("Next: …")</label></div>' +
     '<div class="card"><b>Google Drive backup</b><div class="muted small" style="margin:4px 0 10px">The web app link and the key from the Apps Script setup (SETUP.md).</div>' +
     '<input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(cfg.url) + '" autocomplete="off">' +
     '<input id="sKey" placeholder="Key" value="' + esc(cfg.key) + '" autocomplete="off" style="margin-top:8px">' +
     '<div class="row" style="margin-top:10px"><button class="primary" id="sSave" style="flex:1">Save</button><button id="sSync" style="flex:1">Back up / restore now</button></div>' +
     '<div id="bstatus" class="status ' + s.cls + '" style="margin-top:10px">' + esc(s.txt) + '</div>' +
     (cfg.lastError ? '<div class="muted small">Error: ' + esc(cfg.lastError) + '</div>' : '') + '</div>' +
-    '<div class="card"><b>Workout</b>' +
-    '<div class="muted small" style="margin:8px 0 4px">Plan start (week 1, Monday)</div><input type="date" id="sStart" value="' + cfg.start + '">' +
-    '<label class="check"><input type="checkbox" id="sVoice"' + (cfg.voice ? ' checked' : '') + '> Voice ("Next: …")</label></div>' +
     '<div class="card"><b>File backup</b><div class="muted small" style="margin:4px 0 10px">Export saves all workouts and weights in one file. Import adds the data from a file. It does not delete anything.</div>' +
     '<div class="row"><button id="sExport" style="flex:1">Export</button><button id="sImport" style="flex:1">Import</button></div><input type="file" id="sFile" accept=".json,application/json" class="hidden"></div>' +
     '<div class="muted small">Workouts: ' + liveWorkouts().length + ' · Weights: ' + liveWeights().length + ' · App ' + APP_VERSION + '</div>';
@@ -635,8 +648,9 @@ function viewSettings() {
 function bind() {
   const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
   // today
-  document.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', () => { pick = Number(b.dataset.min); render(); }));
-  on('#start', 'click', () => { const info = planInfo(ymd(now())); startSession(info.type, info.type === 'E' ? 15 : (pick || info.minutes), info.week); });
+  document.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', () => { cfg.mins = Number(b.dataset.min); saveCfg(); render(); }));
+  document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.ex)));
+  on('#start', 'click', () => { const info = planInfo(ymd(now())); startSession(info.type, info.minutes); });
   // done
   const saveDone = withWeight => {
     const w = data.workouts[doneId];
@@ -646,7 +660,7 @@ function bind() {
       if (kg === null) { toast('Enter a weight from 30 to 250 kg, for example 82.4'); return; }
       data.weights[ymd(now())] = { date: ymd(now()), kg, updated: Date.now() };
     }
-    saveData(); doneId = null; pick = null; render(); toast(withWeight ? 'Saved' : 'Saved, no weight'); changed();
+    saveData(); doneId = null; render(); toast(withWeight ? 'Saved' : 'Saved, no weight'); changed();
   };
   on('#doneSave', 'click', () => saveDone(true));
   on('#doneSkip', 'click', () => saveDone(false));
@@ -679,7 +693,6 @@ function bind() {
     toast('Saved'); sync(true);
   });
   on('#sSync', 'click', () => sync(true));
-  on('#sStart', 'change', e => { if (e.target.value) { cfg.start = e.target.value; saveCfg(); toast('Plan start: ' + niceDate(cfg.start)); } });
   on('#sVoice', 'change', e => { cfg.voice = e.target.checked; saveCfg(); });
   on('#sExport', 'click', exportFile);
   on('#sImport', 'click', () => $('#sFile').click());
