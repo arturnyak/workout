@@ -136,7 +136,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <script src="figures.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -329,24 +329,10 @@ function beep(freq = 880, len = 0.12, vol = 0.25) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + 0.02);
 }
-// Male voice: the Web Speech API has no gender field, so look at the name and the Google voice code.
-const MALE = /\bmale\b|\b(david|mark|guy|daniel|james|george|ryan|alex|fred|arthur|aaron|christopher|eric|roger|steffan|brian|andrew)\b|-x-(iol|iom|tpd|rjs|gbb|gbd)\b/i;
-let voiceCache = null;
-function maleVoice() {
-  const en = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  if (!en.length) return null;
-  const m = en.filter(v => MALE.test(v.name + ' ' + v.voiceURI));
-  return m.find(v => /US/i.test(v.lang) && v.localService) || m.find(v => v.localService) || null;
-}
-if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => { voiceCache = null; }; }
+// The normal English voice of the phone. A web app cannot choose a male voice reliably on Android.
 function say(text) {
   if (!cfg.voice || !('speechSynthesis' in window) || SPEED > 1) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text), v = voiceCache || (voiceCache = maleVoice());
-    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'en-US'; u.pitch = 0.6; } // no male voice found: make it deeper
-    speechSynthesis.speak(u);
-  } catch (e) {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; speechSynthesis.speak(u); } catch (e) {}
 }
 let wakeLock = null;
 async function lockScreen() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {} }
