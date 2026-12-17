@@ -149,7 +149,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <script src="exercises.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -586,7 +586,6 @@ function streak() {
   while (days.has(d)) { n++; d = addDays(d, -1); }
   return n;
 }
-function lastWeight() { const w = liveWeights(); return w.length ? w[w.length - 1] : null; }
 
 function exRow(n) {
   return '<button class="ex" data-ex="' + esc(n) + '"><span>' + esc(cap(n)) + (PLAN.sided.includes(n) ? ' <span class="tag">2 × ' + SIDE + ' s</span>' : '') + '</span><span class="muted">›</span></button>';
@@ -597,7 +596,7 @@ function viewToday() {
   const steps = buildSession(info.type, mins);
   const dayTitle = info.type === 'E' ? 'Easy day' : 'Day ' + info.type + ': ' + PLAN.days[info.type].title;
   const doneToday = liveWorkouts().filter(w => w.date === t && w.status === 'finished').length;
-  const lw = lastWeight(), s = statusText();
+  const s = statusText();
   const list = steps.filter(isExercise);
   const groups = [['warmup', 'Warmup'], ['work', 'Main'], ['cooldown', 'Cooldown']].map(([ph, title]) => {
     const it = list.filter(x => x.phase === ph);
@@ -612,7 +611,6 @@ function viewToday() {
       '<div class="chips" style="margin-bottom:12px">' + Object.keys(LEVELS).map(Number).map(m => '<button data-min="' + m + '" class="' + (m === mins ? 'on' : '') + '">' + LEVELS[m] + '</button>').join('') + '</div>') +
     '<button class="primary wide" id="start">' + (doneToday ? 'Start again' : 'Start') + ' · ' + mmss(totalSec(steps)) + '</button>' +
     (doneToday ? '<div class="muted small" style="margin-top:8px">Done today ✓</div>' : '') + '</div>' +
-    '<div class="row" style="margin-bottom:12px"><div class="stat"><span class="muted small">Last weight</span><b>' + (lw ? lw.kg.toFixed(1) + ' kg' : '–') + '</b>' + (lw ? '<span class="muted small">' + niceDate(lw.date) + '</span>' : '') + '</div></div>' +
     '<div class="card">' + groups + '</div>';
 }
 
