@@ -49,6 +49,9 @@ ol.list{margin:0;padding-left:22px} ol.list li{padding:2px 0}
 #sheet.show{display:flex}
 #sheet>div{background:var(--card);border-radius:20px 20px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:94vh;overflow:auto}
 #sheet a{display:block;text-align:center;text-decoration:none;margin:14px 0 10px}
+#ask{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:16;display:none;align-items:center;justify-content:center;padding:20px}
+#ask.show{display:flex}
+#ask>div{background:var(--card);border-radius:20px;padding:20px;width:100%;max-width:400px}
 #shHow{margin-top:10px;font-size:18px;line-height:1.45}
 #pHow{font-size:19px;line-height:1.4;max-width:34ch;min-height:5.6em}
 #pVideo{display:inline-flex;align-items:center;padding:8px 16px;min-height:44px;margin:6px 0 10px;font-size:15px;text-decoration:none}
@@ -66,19 +69,19 @@ nav button.on{color:var(--accent);font-weight:700}
 #pTap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;user-select:none}
 #pPhase{font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #pName{font-size:clamp(24px,4.2vh,36px);font-weight:800;line-height:1.1;margin:6px 0;min-height:2.2em;display:flex;align-items:center}
-#pHint{font-size:16px;color:var(--muted);min-height:22px;max-width:30ch}
+#pHint{font-size:22px;font-weight:700;color:var(--accent);min-height:30px}
 #pTime{font-size:clamp(56px,12vh,110px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:8px 0}
 #pStepBar{width:80%;height:10px;background:var(--card2);border-radius:5px;overflow:hidden}
 #pStepBar div{height:100%;background:var(--accent);width:0}
 #pNext{font-size:18px;margin-top:12px;color:var(--muted)}
 #pNext b{color:var(--text)}
 #pPaused{font-size:22px;color:var(--warn);font-weight:700;min-height:30px;margin-top:8px}
-#player.rest #pName,#player.prep #pName{color:var(--rest)}
-#player.rest #pStepBar div,#player.prep #pStepBar div{background:var(--rest)}
+#player.rest #pName,#player.prep #pName,#player.switch #pName{color:var(--rest)}
+#player.rest #pStepBar div,#player.prep #pStepBar div,#player.switch #pStepBar div{background:var(--rest)}
 #pBtns{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
 #pBtns button{min-height:64px;font-size:18px}
 #pStop{margin-top:10px;min-height:44px;background:none;color:var(--muted)}
-@media (max-height:700px){#pHow{font-size:16px}#pVideo{margin:2px 0 4px}#pName{font-size:22px;min-height:0;margin:2px 0}#pTime{font-size:52px;margin:4px 0}#pHint{font-size:14px}#pNext{font-size:16px;margin-top:6px}#pPaused{font-size:18px;margin-top:0;min-height:24px}#pBtns button{min-height:52px}#pStop{margin-top:4px}}
+@media (max-height:700px){#pHow{font-size:16px}#pVideo{margin:2px 0 4px}#pName{font-size:22px;min-height:0;margin:2px 0}#pTime{font-size:52px;margin:4px 0}#pHint{font-size:18px;min-height:24px}#pNext{font-size:16px;margin-top:6px}#pPaused{font-size:18px;margin-top:0;min-height:24px}#pBtns button{min-height:52px}#pStop{margin-top:4px}}
 /* calendar */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .h{font-size:12px;color:var(--muted);padding:4px 0}
@@ -130,6 +133,12 @@ nav button.on{color:var(--accent);font-weight:700}
   <button class="primary wide" id="shClose">Close</button>
 </div></div>
 
+<div id="ask" role="dialog" aria-modal="true"><div>
+  <div class="big">End this workout?</div>
+  <p class="muted">It is paused now. If you end it, the done part is saved.</p>
+  <div class="row" style="flex-wrap:nowrap"><button id="askEnd" style="flex:1">End workout</button><button id="askStay" class="primary" style="flex:1">Stay</button></div>
+</div></div>
+
 <nav id="nav">
   <button data-tab="today">Today</button>
   <button data-tab="weight">Weight</button>
@@ -140,7 +149,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <script src="exercises.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -215,8 +224,8 @@ const PLAN = {
   ],
   // weekday (0 = Sunday) -> day type
   week: ['E','A','B','C','A','B','C'],
-  // "change side at half time"
-  sided: ['side plank','side lunge','curtsey lunges','5 oclock lunges','donkey kicks','fire hydrants','side-lying leg raises','wood chops','pendulum hamstring stretch','cross body shoulder stretch','full lunge leg rolls','lunge with thoracic rotations','lizard lunge','figure 4 stretch','hip flexor stretch','spinal twist','split squat','single-leg glute bridge','single-leg stand','single leg push up','elbow to knee bird dogs']
+  // Done on the left side, then on the right side.
+  sided: ['side plank','side lunge','curtsey lunges','5 oclock lunges','donkey kicks','fire hydrants','side-lying leg raises','wood chops','active calf & hamstring stretch','overhead lat stretch','cross body shoulder stretch','full lunge leg rolls','lunge with thoracic rotations','lizard lunge','figure 4 stretch','hip flexor stretch','spinal twist','split squat','single-leg glute bridge','single-leg stand','single leg push up','elbow to knee bird dogs']
 };
 
 /* ================= utilities ================= */
@@ -333,10 +342,15 @@ function planInfo(dateStr) {
   return { type, minutes: type === 'E' ? 15 : cfg.mins };
 }
 const PREP = { warmup: 5, work: 10, cooldown: 5 }; // seconds to get ready before each exercise
-function st(phase, name, dur) { return { phase, name, dur, sided: PLAN.sided.includes(name) }; }
+const SWITCH = 3; // seconds between the left and the right side
+// One exercise: one step, or left + switch + right (the time is split).
+function st(phase, name, dur) {
+  if (!PLAN.sided.includes(name)) return [{ phase, name, dur }];
+  return [{ phase, name, dur: dur / 2, side: 'Left' }, { phase: 'switch', name: '', dur: SWITCH }, { phase, name, dur: dur / 2, side: 'Right' }];
+}
 function buildSession(type, minutes, stage = cfg.stage) {
   const s = [];
-  const add = (phase, name, dur) => { s.push(st('prep', '', PREP[phase])); s.push(st(phase, name, dur)); };
+  const add = (phase, name, dur) => { s.push({ phase: 'prep', name: '', dur: PREP[phase] }, ...st(phase, name, dur)); };
   if (type === 'E') {
     PLAN.warmupAll.forEach(n => add('warmup', n, 30));
     add('work', 'high-knee march', 120);
@@ -351,7 +365,7 @@ function buildSession(type, minutes, stage = cfg.stage) {
   wu.forEach(n => add('warmup', n, 30));
   main.forEach((n, i) => {
     add('work', n, 40);
-    if (rests.includes(i + 1)) s.push(st('rest', 'Rest', 20)); // + 10 s to get ready = 30 s
+    if (rests.includes(i + 1)) s.push({ phase: 'rest', name: 'Rest', dur: 20 }); // + 10 s to get ready = 30 s
   });
   cd.forEach(n => add('cooldown', n, 30));
   return s;
@@ -363,6 +377,7 @@ function stagePool(stage) {
   return { used, more: PLAN.stages[stage - 1].more.filter(n => !used.includes(n)) };
 }
 const isItem = step => step.phase === 'warmup' || step.phase === 'work' || step.phase === 'cooldown';
+const isExercise = step => isItem(step) && step.side !== 'Right'; // counts left + right as one
 const totalSec = steps => steps.reduce((a, b) => a + b.dur, 0);
 window.__test = { PLAN, stagePool, buildSession, totalSec, planInfo, mergeData }; // used by the test script
 
@@ -391,7 +406,7 @@ let P = null; // running session
 function startSession(type, minutes) {
   audioInit(); lockScreen();
   const steps = buildSession(type, minutes);
-  P = { type, minutes, steps, idx: 0, base: 0, t0: performance.now(), paused: false, results: {}, startedAt: Date.now(), beeped: {}, half: false, raf: 0, timer: 0 };
+  P = { type, minutes, steps, idx: 0, base: 0, t0: performance.now(), paused: false, results: {}, startedAt: Date.now(), beeped: {}, raf: 0, timer: 0 };
   $('#player').classList.add('show');
   onStepStart();
   P.timer = setInterval(tick, 100);
@@ -402,7 +417,8 @@ function nextItemIndex(from) { for (let i = from; i < P.steps.length; i++) if (i
 const spoken = n => n.replace('90/90', 'ninety ninety').replace('5 oclock', "five o'clock").replace('Y-T-W', 'Y, T, W').replace(' + ', ' and ').replace('&', 'and');
 function onStepStart() {
   const s = P.steps[P.idx];
-  P.beeped = {}; P.half = false;
+  P.beeped = {};
+  if (s.phase === 'switch') { beep(1318, 0.15); say('Right side'); return; }
   if (s.phase === 'rest') { beep(660, 0.25); say('Rest'); return; }
   if (s.phase !== 'prep') { beep(1046, 0.3); return; }
   const next = P.steps[P.idx + 1];
@@ -410,7 +426,7 @@ function onStepStart() {
   for (let i = P.idx - 1; i >= 0 && !prev; i--) if (isItem(P.steps[i])) prev = P.steps[i];
   const part = !prev || prev.phase !== next.phase ? { warmup: 'Warmup. ', work: 'Main part. ', cooldown: 'Cooldown. ' }[next.phase] : '';
   beep(660, 0.25);
-  say(part + 'Next: ' + spoken(next.name));
+  say(part + 'Next: ' + spoken(next.name) + (next.side ? '. Left side' : ''));
 }
 function finishStep() {
   const s = P.steps[P.idx];
@@ -429,17 +445,16 @@ function tick() {
     el = elapsed();
   }
   const s = P.steps[P.idx], rem = s.dur - el;
-  [3, 2, 1].forEach(k => { if (rem <= k && rem > k - 1 && !P.beeped[k]) { P.beeped[k] = 1; beep(880, 0.1); } });
-  if (s.sided && !P.half && el >= s.dur / 2) { P.half = true; beep(1318, 0.15); say('Change side'); }
+  if (s.phase !== 'switch') [3, 2, 1].forEach(k => { if (rem <= k && rem > k - 1 && !P.beeped[k]) { P.beeped[k] = 1; beep(880, 0.1); } });
   drawPlayer(el);
 }
 function drawPlayer(el) {
   const s = P.steps[P.idx];
   const pl = $('#player');
   pl.className = 'show ' + s.phase;
-  const items = P.steps.filter(isItem).length;
-  const done = P.steps.slice(0, P.idx + 1).filter(isItem).length;
-  $('#pCount').textContent = Math.min(items, isItem(s) ? done : done + 1) + ' / ' + items;
+  const items = P.steps.filter(isExercise).length;
+  const done = P.steps.slice(0, P.idx + 1).filter(isExercise).length;
+  $('#pCount').textContent = Math.min(items, isItem(s) || s.phase === 'switch' ? done : done + 1) + ' / ' + items;
   const before = totalSec(P.steps.slice(0, P.idx)) + el, total = totalSec(P.steps);
   $('#pTotal').textContent = mmss(before) + ' / ' + mmss(total);
   $('#pBar div').style.width = (before / total * 100) + '%';
@@ -447,12 +462,12 @@ function drawPlayer(el) {
   const next = nIdx >= 0 ? P.steps[nIdx] : null;
   const waiting = !isItem(s), show = waiting ? next : s;
   const part = { warmup: 'Warmup', work: 'Main', cooldown: 'Cooldown' }[show.phase];
-  $('#pPhase').textContent = s.phase === 'rest' ? 'Rest · next' : waiting ? 'Get ready · ' + part : part;
+  $('#pPhase').textContent = s.phase === 'rest' ? 'Rest · next' : s.phase === 'switch' ? 'Change side' : waiting ? 'Get ready · ' + part : part;
   $('#pName').textContent = cap(show.name);
   $('#pHow').textContent = HOW[show.name];
   $('#pVideo').href = videoUrl(show.name);
-  $('#pHint').textContent = !show.sided ? '' : waiting ? '2 sides: change at half time' : el >= s.dur / 2 ? 'Second side' : 'First side · change at half time';
-  $('#pNext').innerHTML = waiting ? '&nbsp;' : next ? 'Next: <b>' + esc(cap(next.name)) + '</b>' : 'Last one';
+  $('#pHint').textContent = show.side ? show.side + ' side' : '';
+  $('#pNext').innerHTML = waiting ? '&nbsp;' : next ? 'Next: <b>' + esc(next.side === 'Right' ? 'Right side' : cap(next.name)) + '</b>' : 'Last one';
   $('#pTime').textContent = Math.max(0, Math.ceil(s.dur - el));
   $('#pStepBar div').style.width = Math.min(100, el / s.dur * 100) + '%';
   $('#pPaused').textContent = P.paused ? 'PAUSED · tap to continue' : '';
@@ -472,9 +487,11 @@ function goTo(i) {
 function skip() {
   if (!P) return;
   const s = P.steps[P.idx];
+  let to = P.idx + 1;
   if (isItem(s)) P.results[P.idx] = 'skipped';
-  if (P.idx + 1 >= P.steps.length) { endSession('finished'); return; }
-  goTo(P.idx + 1);
+  if (s.side === 'Left') { P.results[P.idx + 2] = 'skipped'; to += 2; } // skips both sides
+  if (to >= P.steps.length) { endSession('finished'); return; }
+  goTo(to);
 }
 function back() {
   if (!P) return;
@@ -483,26 +500,36 @@ function back() {
   if (!(isItem(P.steps[i]) && elapsed() > 3)) { i--; while (i > 0 && !isItem(P.steps[i])) i--; }
   if (i < 1) i = 1;
   delete P.results[i];
+  if (P.steps[i].side === 'Left') delete P.results[i + 2];
   goTo(i - 1);
 }
 function endSession(status) {
   clearInterval(P.timer);
   const items = [];
-  P.steps.forEach((s, i) => { if (isItem(s) && P.results[i]) items.push({ n: s.name, p: s.phase, r: P.results[i] }); });
+  P.steps.forEach((s, i) => {
+    const last = s.side ? i + 2 : i; // left + right are one record, saved after the right side
+    if (isExercise(s) && P.results[last]) items.push({ n: s.name, p: s.phase, r: P.results[i] === 'done' ? 'done' : P.results[last] });
+  });
   const w = { id: 'w' + P.startedAt, date: qs.get('today') || ymd(P.startedAt), start: P.startedAt, end: Date.now(), type: P.type, minutes: P.minutes, stage: cfg.stage, status, pain: false, items, updated: Date.now() };
-  data.workouts[w.id] = w; saveData();
+  const keep = status === 'finished' || items.some(i => i.r === 'done'); // nothing done: no record
+  if (keep) { data.workouts[w.id] = w; saveData(); }
   if (status === 'finished') { beep(1046, 0.2); setTimeout(() => beep(1318, 0.4), 220); say('Workout done. Well done!'); }
   P = null; unlockScreen();
   $('#player').classList.remove('show');
-  showDone(w.id);
-  changed();
+  if (status === 'finished') showDone(w.id);
+  else { tab = 'today'; render(); scrollTo(0, 0); if (keep) toast('Workout ended. The done part is saved.'); }
+  if (keep) changed();
 }
 $('#pTap').addEventListener('click', togglePause);
 $('#pVideo').addEventListener('click', e => { e.stopPropagation(); if (P && !P.paused) togglePause(); }); // the workout waits
 $('#pPause').addEventListener('click', togglePause);
 $('#pSkip').addEventListener('click', skip);
 $('#pBack').addEventListener('click', back);
-$('#pStop').addEventListener('click', () => { if (P && confirm('End the workout now? The done part is saved.')) endSession('stopped'); });
+function askEnd() { if (!P) return; if (!P.paused) togglePause(); $('#ask').classList.add('show'); }
+const closeAsk = () => $('#ask').classList.remove('show');
+$('#pStop').addEventListener('click', askEnd);
+$('#askStay').addEventListener('click', closeAsk);
+$('#askEnd').addEventListener('click', () => { closeAsk(); if (P) endSession('stopped'); });
 
 /* ================= exercise sheet ================= */
 function videoUrl(name) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent('how to ' + name + ' exercise'); }
@@ -511,14 +538,33 @@ function openSheet(name) {
   $('#shHow').textContent = HOW[name];
   $('#shVideo').href = videoUrl(name);
   $('#sheet').classList.add('show');
-  history.pushState({ sheet: 1 }, ''); // the phone's back button closes the sheet, not the app
 }
-window.addEventListener('popstate', () => { // closes the sheet first, then the stage page
-  if ($('#sheet').classList.contains('show')) $('#sheet').classList.remove('show');
+const closeSheet = () => $('#sheet').classList.remove('show');
+$('#shClose').addEventListener('click', closeSheet);
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+/* ================= back button / back swipe ================= */
+// One extra history entry (the guard) is always on top. Back removes it: the app closes the open layer and
+// puts the guard back. On the main page the guard stays away for a moment, so a second back leaves the app.
+function guard() { if (!(history.state && history.state.guard)) history.pushState({ guard: 1 }, ''); }
+function closeLayer() {
+  if ($('#ask').classList.contains('show')) closeAsk();
+  else if (P) askEnd();
+  else if ($('#sheet').classList.contains('show')) closeSheet();
+  else if (doneId) ($('#kg').value.trim() ? $('#doneSave') : $('#doneSkip')).click();
   else if (stageOpen) { stageOpen = 0; render(); scrollTo(0, 0); }
+  else if (tab !== 'today') { tab = 'today'; render(); scrollTo(0, 0); }
+  else return false;
+  return true;
+}
+window.addEventListener('popstate', () => {
+  if (history.state && history.state.guard) return;
+  if (closeLayer()) { guard(); return; }
+  toast('Swipe back again to leave');
+  setTimeout(guard, 2600); // as long as the message is visible
 });
-$('#shClose').addEventListener('click', () => history.back());
-$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') history.back(); });
+document.addEventListener('click', guard, true); // any tap puts it back at once
+guard();
 
 /* ================= screens ================= */
 let stageOpen = 0, tab = 'today', doneId = null, histMonth = null, histSel = null, chartRange = 30, editDate = null;
@@ -529,7 +575,7 @@ function render() {
   else v.innerHTML = { today: viewToday, weight: viewWeight, history: viewHistory, settings: viewSettings }[tab]();
   bind();
 }
-document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => { if (doneId) return; if (stageOpen) { stageOpen = 0; history.back(); } tab = b.dataset.tab; render(); scrollTo(0, 0); }));
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => { if (doneId) return; stageOpen = 0; tab = b.dataset.tab; render(); scrollTo(0, 0); }));
 
 function streak() {
   const days = new Set(liveWorkouts().filter(w => w.status === 'finished').map(w => w.date));
@@ -550,22 +596,22 @@ function viewToday() {
   const dayTitle = info.type === 'E' ? 'Easy day' : 'Day ' + info.type + ': ' + PLAN.days[info.type].title;
   const doneToday = liveWorkouts().filter(w => w.date === t && w.status === 'finished').length;
   const lw = lastWeight(), s = statusText();
-  const list = steps.filter(isItem);
+  const list = steps.filter(isExercise);
   const groups = [['warmup', 'Warmup'], ['work', 'Main'], ['cooldown', 'Cooldown']].map(([ph, title]) => {
     const it = list.filter(x => x.phase === ph);
     if (!it.length) return '';
     const per = ph === 'work' ? (info.type === 'E' ? '2 min' : '40 s') : '30 s';
     return '<h2>' + title + ' · ' + it.length + ' × ' + per + '</h2>' + it.map(x => exRow(x.name)).join('');
   }).join('');
-  return '<h1>' + niceDate(t) + '</h1>' +
+  return '<div class="spread" style="margin:4px 0 12px"><h1 style="margin:0;white-space:nowrap">' + niceDate(t) + '</h1>' +
+    '<div id="bstatus" class="status ' + s.cls + '" style="text-align:right">' + esc(s.txt) + '</div></div>' +
     '<div class="card"><div class="big" style="margin:0 0 12px">' + esc(dayTitle) + '</div>' +
     (info.type === 'E' ? '<div class="muted" style="margin-bottom:12px">Full warmup, 2 min easy march, full cooldown.</div>' :
       '<div class="chips" style="margin-bottom:12px">' + [15, 20, 25, 35].map(m => '<button data-min="' + m + '" class="' + (m === mins ? 'on' : '') + '">' + m + ' min</button>').join('') + '</div>') +
     '<button class="primary wide" id="start">' + (doneToday ? 'Start again' : 'Start') + ' · ' + mmss(totalSec(steps)) + '</button>' +
     (doneToday ? '<div class="muted small" style="margin-top:8px">Done today ✓</div>' : '') + '</div>' +
     '<div class="row" style="margin-bottom:12px"><div class="stat"><span class="muted small">Last weight</span><b>' + (lw ? lw.kg.toFixed(1) + ' kg' : '–') + '</b>' + (lw ? '<span class="muted small">' + niceDate(lw.date) + '</span>' : '') + '</div></div>' +
-    '<div id="bstatus" class="status ' + s.cls + '">' + esc(s.txt) + '</div>' +
-    '<div class="card" style="margin-top:12px">' + groups + '</div>';
+    '<div class="card">' + groups + '</div>';
 }
 
 function viewDone() {
@@ -746,8 +792,8 @@ function bind() {
     toast('Saved'); sync(true);
   });
   on('#sSync', 'click', () => sync(true));
-  document.querySelectorAll('[data-stage]').forEach(b => b.addEventListener('click', () => { stageOpen = Number(b.dataset.stage); history.pushState({ stage: 1 }, ''); render(); scrollTo(0, 0); }));
-  on('#stBack', 'click', () => history.back());
+  document.querySelectorAll('[data-stage]').forEach(b => b.addEventListener('click', () => { stageOpen = Number(b.dataset.stage); render(); scrollTo(0, 0); }));
+  on('#stBack', 'click', closeLayer);
   on('#stUse', 'click', () => { cfg.stage = stageOpen; saveCfg(); render(); toast('Stage ' + cfg.stage + ': ' + PLAN.stages[cfg.stage - 1].name); });
   on('#sVoice', 'change', e => { cfg.voice = e.target.checked; saveCfg(); });
   on('#sExport', 'click', exportFile);
