@@ -40,17 +40,18 @@ label.check{display:flex;gap:12px;align-items:center;padding:8px 0}
 .stat b{display:block;font-size:22px}
 .status{font-size:14px}
 .status.bad{color:var(--warn)} .status.good{color:var(--ok)}
-.ex{display:flex;align-items:center;gap:12px;width:100%;background:none;text-align:left;padding:4px 0;border-radius:8px}
-.ex svg{width:72px;height:54px;flex:none;background:var(--card2);border-radius:8px}
+.ex{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:none;text-align:left;padding:4px 0;border-radius:0;border-bottom:1px solid var(--line)}
+.ex:last-child{border-bottom:0}
 .stg{display:flex;justify-content:space-between;width:100%;margin-top:8px}
 .stg.on{box-shadow:inset 0 0 0 2px var(--accent)}
 ol.list{margin:0;padding-left:22px} ol.list li{padding:2px 0}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:15;display:none;align-items:flex-end;justify-content:center}
 #sheet.show{display:flex}
 #sheet>div{background:var(--card);border-radius:20px 20px 0 0;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:94vh;overflow:auto}
-#shFig{aspect-ratio:4/3;margin:8px 0 12px} #shFig svg,#pFig svg{width:100%;height:100%;display:block}
 #sheet a{display:block;text-align:center;text-decoration:none;margin:14px 0 10px}
-#pFig{width:min(100%,44vh);aspect-ratio:4/3;flex:none}
+#shHow{margin-top:10px;font-size:18px;line-height:1.45}
+#pHow{font-size:19px;line-height:1.4;max-width:34ch;min-height:5.6em}
+#pVideo{display:inline-flex;align-items:center;padding:8px 16px;min-height:44px;margin:6px 0 10px;font-size:15px;text-decoration:none}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted)}
 /* bottom nav */
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f12;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -77,7 +78,7 @@ nav button.on{color:var(--accent);font-weight:700}
 #pBtns{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
 #pBtns button{min-height:64px;font-size:18px}
 #pStop{margin-top:10px;min-height:44px;background:none;color:var(--muted)}
-@media (max-height:700px){#pFig{width:34vh}#pName{font-size:22px;min-height:0;margin:2px 0}#pTime{font-size:52px;margin:4px 0}#pHint{font-size:14px}#pNext{font-size:16px;margin-top:6px}#pPaused{font-size:18px;margin-top:0;min-height:24px}#pBtns button{min-height:52px}#pStop{margin-top:4px}}
+@media (max-height:700px){#pHow{font-size:16px}#pVideo{margin:2px 0 4px}#pName{font-size:22px;min-height:0;margin:2px 0}#pTime{font-size:52px;margin:4px 0}#pHint{font-size:14px}#pNext{font-size:16px;margin-top:6px}#pPaused{font-size:18px;margin-top:0;min-height:24px}#pBtns button{min-height:52px}#pStop{margin-top:4px}}
 /* calendar */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .cal .h{font-size:12px;color:var(--muted);padding:4px 0}
@@ -105,8 +106,9 @@ nav button.on{color:var(--accent);font-weight:700}
   <div id="pBar"><div></div></div>
   <div id="pTap">
     <div id="pPhase"></div>
-    <div id="pFig"></div>
     <div id="pName"></div>
+    <div id="pHow"></div>
+    <a class="btn" id="pVideo" target="_blank" rel="noopener">Watch on YouTube</a>
     <div id="pHint"></div>
     <div id="pTime">0</div>
     <div id="pStepBar"><div></div></div>
@@ -123,9 +125,8 @@ nav button.on{color:var(--accent);font-weight:700}
 
 <div id="sheet"><div>
   <div class="big" id="shName"></div>
-  <div id="shFig"></div>
   <div id="shHow"></div>
-  <a class="btn" id="shVideo" target="_blank" rel="noopener">Find a real video (needs internet)</a>
+  <a class="btn" id="shVideo" target="_blank" rel="noopener">Watch on YouTube (needs internet)</a>
   <button class="primary wide" id="shClose">Close</button>
 </div></div>
 
@@ -136,10 +137,10 @@ nav button.on{color:var(--accent);font-weight:700}
   <button data-tab="settings">Settings</button>
 </nav>
 
-<script src="figures.js"></script>
+<script src="exercises.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -173,14 +174,14 @@ const PLAN = {
     C: { title: 'Back + core + cardio',
       warmup: ['roll down','lunge with thoracic rotations','chest opener with rotations','overhead lat stretch','active calf & hamstring stretch','dynamic side bends'],
       warmup20: ['elbow rotations','standing hip rotations'],
-      main: ['superman','table rows','bird dogs','skater steps','prone Y-T-W raises','wood chops','reverse snow angels','table rows','shoulder taps','burpee walk','windshield wipers','standing side crunch'],
+      main: ['superman','single-leg glute bridge','bird dogs','skater steps','prone Y-T-W raises','wood chops','reverse snow angels','elbow to knee bird dogs','shoulder taps','burpee walk','windshield wipers','standing side crunch'],
       main20: ['airplane plank','hollow body hold','high-knee march','dead bug'],
       main25: ['elbow plank','step jacks','glute bridge','leg raises'],
       cool: ['cat to cow stretch',"child's pose",'overhead lat stretch','seated lower back stretch'],
       cool20: ['cobra','spinal twist'],
       cool25: ['figure 4 stretch','seated hamstring stretch'],
       warmup35: ['cross body shoulder stretch','wrist warmup'],
-      main35: ['bodyweight squat','table rows','side plank','superman','shadow boxing','prone Y-T-W raises','heel taps','skater steps'],
+      main35: ['bodyweight squat','reverse snow angels','side plank','superman','shadow boxing','prone Y-T-W raises','heel taps','skater steps'],
       cool35: ['lizard lunge','knees to chest stretch'] },
     E: { title: 'Easy day' }
   },
@@ -188,8 +189,8 @@ const PLAN = {
   // more: in the pool of the stage, but not in its sessions yet.
   stages: [
     { name: 'Base', goal: 'A daily habit, fat loss, good form.',
-      test: ['8 slow full push-ups', '8 slow table rows', '60 s elbow plank'], main: {},
-      more: ['full push-up','single-leg glute bridge','calf raise','feet-raised table rows','brisk walk','hip thrust','prayer pulse','single leg push up','suitcase sit up','scissor kicks','elbow to knee bird dogs'] },
+      test: ['8 slow full push-ups', '8 slow table rows (outside)', '60 s elbow plank'], main: {},
+      more: ['full push-up','single-leg glute bridge','calf raise','table rows','feet-raised table rows','brisk walk','hip thrust','prayer pulse','single leg push up','suitcase sit up','scissor kicks','elbow to knee bird dogs'] },
     { name: 'Pull-up prep', goal: 'The first strict pull-up.', needs: 'Needs a pull-up bar and a band.',
       test: ['30 s dead hang', '5 negative pull-ups, 5 s each', '1 strict pull-up'],
       main: {
@@ -448,7 +449,8 @@ function drawPlayer(el) {
   const part = { warmup: 'Warmup', work: 'Main', cooldown: 'Cooldown' }[show.phase];
   $('#pPhase').textContent = s.phase === 'rest' ? 'Rest · next' : waiting ? 'Get ready · ' + part : part;
   $('#pName').textContent = cap(show.name);
-  Figures.play($('#pFig'), show.name);
+  $('#pHow').textContent = HOW[show.name];
+  $('#pVideo').href = videoUrl(show.name);
   $('#pHint').textContent = !show.sided ? '' : waiting ? '2 sides: change at half time' : el >= s.dur / 2 ? 'Second side' : 'First side · change at half time';
   $('#pNext').innerHTML = waiting ? '&nbsp;' : next ? 'Next: <b>' + esc(cap(next.name)) + '</b>' : 'Last one';
   $('#pTime').textContent = Math.max(0, Math.ceil(s.dur - el));
@@ -490,28 +492,28 @@ function endSession(status) {
   const w = { id: 'w' + P.startedAt, date: qs.get('today') || ymd(P.startedAt), start: P.startedAt, end: Date.now(), type: P.type, minutes: P.minutes, stage: cfg.stage, status, pain: false, items, updated: Date.now() };
   data.workouts[w.id] = w; saveData();
   if (status === 'finished') { beep(1046, 0.2); setTimeout(() => beep(1318, 0.4), 220); say('Workout done. Well done!'); }
-  P = null; unlockScreen(); Figures.stop();
+  P = null; unlockScreen();
   $('#player').classList.remove('show');
   showDone(w.id);
   changed();
 }
 $('#pTap').addEventListener('click', togglePause);
+$('#pVideo').addEventListener('click', e => { e.stopPropagation(); if (P && !P.paused) togglePause(); }); // the workout waits
 $('#pPause').addEventListener('click', togglePause);
 $('#pSkip').addEventListener('click', skip);
 $('#pBack').addEventListener('click', back);
 $('#pStop').addEventListener('click', () => { if (P && confirm('End the workout now? The done part is saved.')) endSession('stopped'); });
 
 /* ================= exercise sheet ================= */
+function videoUrl(name) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent('how to ' + name + ' exercise'); }
 function openSheet(name) {
   $('#shName').textContent = cap(name);
-  $('#shHow').textContent = Figures.how(name);
-  $('#shVideo').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent('how to ' + name + ' exercise');
+  $('#shHow').textContent = HOW[name];
+  $('#shVideo').href = videoUrl(name);
   $('#sheet').classList.add('show');
-  Figures.play($('#shFig'), name);
   history.pushState({ sheet: 1 }, ''); // the phone's back button closes the sheet, not the app
 }
 window.addEventListener('popstate', () => { // closes the sheet first, then the stage page
-  if (!P) Figures.stop();
   if ($('#sheet').classList.contains('show')) $('#sheet').classList.remove('show');
   else if (stageOpen) { stageOpen = 0; render(); scrollTo(0, 0); }
 });
@@ -539,7 +541,7 @@ function streak() {
 function lastWeight() { const w = liveWeights(); return w.length ? w[w.length - 1] : null; }
 
 function exRow(n) {
-  return '<button class="ex" data-ex="' + esc(n) + '"><svg viewBox="0 0 200 150" aria-hidden="true">' + Figures.frame(n, Figures.def(n).d) + '</svg><span>' + esc(cap(n)) + (PLAN.sided.includes(n) ? ' <span class="tag">2 sides</span>' : '') + '</span></button>';
+  return '<button class="ex" data-ex="' + esc(n) + '"><span>' + esc(cap(n)) + (PLAN.sided.includes(n) ? ' <span class="tag">2 sides</span>' : '') + '</span><span class="muted">›</span></button>';
 }
 function viewToday() {
   const t = ymd(now()), info = planInfo(t);
