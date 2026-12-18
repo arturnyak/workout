@@ -149,7 +149,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <script src="exercises.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -512,7 +512,7 @@ function endSession(status) {
     const last = s.side ? i + 2 : i; // left + right are one record, saved after the right side
     if (isExercise(s) && P.results[last]) items.push({ n: s.name, p: s.phase, r: P.results[i] === 'done' ? 'done' : P.results[last] });
   });
-  const w = { id: 'w' + P.startedAt, date: qs.get('today') || ymd(P.startedAt), start: P.startedAt, end: Date.now(), type: P.type, minutes: P.minutes, stage: cfg.stage, status, pain: false, items, updated: Date.now() };
+  const w = { id: 'w' + P.startedAt, date: qs.get('today') || ymd(P.startedAt), start: P.startedAt, end: Date.now(), type: P.type, minutes: P.minutes, stage: cfg.stage, status, items, updated: Date.now() };
   const keep = status === 'finished' || items.some(i => i.r === 'done'); // nothing done: no record
   if (keep) { data.workouts[w.id] = w; saveData(); }
   if (status === 'finished') { beep(1046, 0.2); setTimeout(() => beep(1318, 0.4), 220); say('Workout done. Well done!'); }
@@ -620,8 +620,7 @@ function viewDone() {
   const today = ymd(now()), tw = data.weights[today];
   return '<h1>' + (w.status === 'finished' ? 'Workout done ✓' : 'Workout ended') + '</h1>' +
     '<div class="card"><div class="row"><div class="stat"><span class="muted small">Time</span><b>' + mmss((w.end - w.start) / 1000 * SPEED) + '</b></div>' +
-    '<div class="stat"><span class="muted small">Done</span><b>' + done + '</b></div><div class="stat"><span class="muted small">Skipped</span><b>' + sk + '</b></div></div>' +
-    '<label class="check" style="margin-top:8px"><input type="checkbox" id="pain"' + (w.pain ? ' checked' : '') + '> Pain or discomfort today</label></div>' +
+    '<div class="stat"><span class="muted small">Done</span><b>' + done + '</b></div><div class="stat"><span class="muted small">Skipped</span><b>' + sk + '</b></div></div></div>' +
     '<div class="card"><div class="muted small" style="margin-bottom:6px">Weight today (kg)</div>' +
     '<input id="kg" inputmode="decimal" placeholder="for example 82.4" value="' + (tw && !tw.deleted ? tw.kg.toFixed(1) : '') + '">' +
     '<button class="primary wide" id="doneSave" style="margin-top:12px">Save</button>' +
@@ -704,7 +703,7 @@ function viewHistory() {
     const ws = byDate[histSel] || [];
     detail = '<div class="card"><b>' + niceDate(histSel) + '</b>' + (ws.length ? ws.map(w => {
       const dn = w.items.filter(i => i.r === 'done').length, sk = w.items.filter(i => i.r === 'skipped');
-      return '<div style="margin-top:10px"><div>' + hm(w.start) + ' · ' + (w.type === 'E' ? 'Easy day' : 'Day ' + w.type + ' · ' + (LEVELS[w.minutes] || w.minutes + ' min')) + ' · ' + (w.status === 'finished' ? 'finished ✓' : 'ended early') + (w.pain ? ' · <span style="color:var(--warn)">pain</span>' : '') + '</div>' +
+      return '<div style="margin-top:10px"><div>' + hm(w.start) + ' · ' + (w.type === 'E' ? 'Easy day' : 'Day ' + w.type + ' · ' + (LEVELS[w.minutes] || w.minutes + ' min')) + ' · ' + (w.status === 'finished' ? 'finished ✓' : 'ended early') + '</div>' +
         '<div class="muted small">Done ' + dn + ', skipped ' + sk.length + (sk.length ? ': ' + esc(sk.map(i => i.n).join(', ')) : '') + '</div>' +
         '<button data-delw="' + w.id + '" class="danger" style="margin-top:6px;min-height:36px;padding:4px 12px;font-size:14px">Delete</button></div>';
     }).join('') : '<div class="muted" style="margin-top:6px">No workout.</div>') +
@@ -752,8 +751,6 @@ function bind() {
   on('#start', 'click', () => { const info = planInfo(ymd(now())); startSession(info.type, info.minutes); });
   // done
   const saveDone = withWeight => {
-    const w = data.workouts[doneId];
-    w.pain = $('#pain').checked; w.updated = Date.now();
     if (withWeight) {
       const kg = parseKg($('#kg').value);
       if (kg === null) { toast('Enter a weight from 30 to 250 kg, for example 82.4'); return; }
