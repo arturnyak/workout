@@ -149,7 +149,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <script src="exercises.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -193,12 +193,35 @@ const PLAN = {
       warmup35: ['active calf & hamstring stretch','malasana squat'],
       main35: ['split squat','side lunge','5 oclock lunges','single-leg stand','bodyweight squat','pendulum hamstring stretch','calf raise','scapular pull'],
       cool35: ['wrist warmup','dynamic side bends'] },
+    // Home version of a back day, for weeks with only one day outside.
+    D: { title: 'Back + core + cardio',
+      warmup: ['roll down','lunge with thoracic rotations','chest opener with rotations','overhead lat stretch','active calf & hamstring stretch','dynamic side bends'],
+      warmup20: ['elbow rotations','standing hip rotations'],
+      main: ['superman','single-leg glute bridge','bird dogs','skater steps','prone Y-T-W raises','wood chops','reverse snow angels','v sit bicycles','shoulder taps','burpee walk','windshield wipers','standing side crunch'],
+      main20: ['airplane plank','hollow body hold','high-knee march','dead bug'],
+      main25: ['elbow plank','step jacks','side-lying leg raises','leg raises'],
+      cool: ['cat to cow stretch',"child's pose",'overhead lat stretch','seated lower back stretch'],
+      cool20: ['cobra','spinal twist'],
+      cool25: ['figure 4 stretch','seated hamstring stretch'],
+      warmup35: ['cross body shoulder stretch','wrist warmup'],
+      main35: ['bodyweight squat','good mornings','side plank','plank punches','shadow boxing','heel taps','sumo squat','single-leg stand'],
+      cool35: ['lizard lunge','knees to chest stretch'] },
     E: { title: 'Easy day' }
+  },
+  // Bar exercises have a target, not a time: tap Done when it is done. "Hold N s" beeps at N s.
+  reps: {
+    'dead hang': 'Hold 40 s', 'table rows': '5 reps', 'feet-raised table rows': '4 reps', 'scapular pull': '6 reps',
+    'support hold': 'Hold 20 s', 'arch hang': '5 reps', 'top hold': 'Hold 10 s', 'negative pull-up': '3 reps, 5 s down',
+    'negative dip': '3 reps, 5 s down', 'band pull-up': '5 reps', 'pull-up': '3 reps', 'chin-up': '3 reps', 'dip': '5 reps',
+    'hanging knee raise': '6 reps', 'hanging leg raise': '5 reps', 'chest-to-bar pull-up': '2 reps', 'explosive pull-up': '3 reps',
+    'weighted pull-up': '3 reps', 'false grip hang': 'Hold 20 s', 'straight bar dip': '5 reps', 'jumping muscle-up': '3 reps',
+    'negative muscle-up': '2 reps', 'strict muscle-up': '2 reps'
   },
   // A stage can replace the first 12 main exercises of a day (main). Without it, the list above stays.
   // Bar exercises go only into day C (outside). more: in the pool of the stage, but not in its sessions yet.
   stages: [
-    { name: 'Base', goal: 'A daily habit, fat loss, good form.', needs: 'Days C (Wed, Sat) are at the bars outside.',
+    { name: 'Base', goal: 'A daily habit, fat loss, good form.', needs: 'Saturday is at the bars outside. All other days are at home.',
+      week: ['E','A','B','D','A','B','C'],
       test: ['8 slow full push-ups', '8 slow table rows', '30 s support hold on the dip bars'], main: {},
       more: ['high plank walk out','hip thrust','prayer pulse','single leg push up','suitcase sit up','scissor kicks','elbow to knee bird dogs','glute bridge','kneeling push-ups'] },
     { name: 'Pull-up prep', goal: 'The first strict pull-up.', needs: 'Days C (Wed, Sat) are at the bars outside. A band is optional.',
@@ -336,13 +359,15 @@ window.addEventListener('online', () => sync());
 const LEVELS = { 15: 'Short', 20: 'Medium', 25: 'Long', 35: 'Advanced' };
 // The weekday gives the day type. The length is the last one that was chosen.
 function planInfo(dateStr) {
-  const type = PLAN.week[parseYmd(dateStr).getDay()];
+  const type = (PLAN.stages[cfg.stage - 1].week || PLAN.week)[parseYmd(dateStr).getDay()];
   return { type, minutes: type === 'E' ? 15 : cfg.mins };
 }
 const PREP = { warmup: 5, work: 10, cooldown: 5 }; // seconds to get ready before each exercise
 const SIDE = 30, SWITCH = 3; // seconds for each side, and between the sides
 // One exercise: one step, or left + switch + right.
+const REP_EST = 60; // seconds a target step counts in the total time (a guess)
 function st(phase, name, dur) {
+  if (phase === 'work' && PLAN.reps[name]) return [{ phase, name, dur: REP_EST, reps: PLAN.reps[name] }];
   if (!PLAN.sided.includes(name)) return [{ phase, name, dur }];
   return [{ phase, name, dur: SIDE, side: 'Left' }, { phase: 'switch', name: '', dur: SWITCH }, { phase, name, dur: SIDE, side: 'Right' }];
 }
@@ -371,12 +396,13 @@ function buildSession(type, minutes, stage = cfg.stage) {
 // All main exercises of a stage: used = in a session of any length, more = extra.
 function stagePool(stage) {
   const used = [];
-  ['A', 'B', 'C'].forEach(t => buildSession(t, 35, stage).forEach(s => { if (s.phase === 'work' && !used.includes(s.name)) used.push(s.name); }));
+  ['A', 'B', 'C', 'D'].forEach(t => buildSession(t, 35, stage).forEach(s => { if (s.phase === 'work' && !used.includes(s.name)) used.push(s.name); }));
   return { used, more: PLAN.stages[stage - 1].more.filter(n => !used.includes(n)) };
 }
 const isItem = step => step.phase === 'warmup' || step.phase === 'work' || step.phase === 'cooldown';
 const isExercise = step => isItem(step) && step.side !== 'Right'; // counts left + right as one
 const totalSec = steps => steps.reduce((a, b) => a + b.dur, 0);
+const timeText = steps => (steps.some(x => x.reps) ? 'about ' : '') + mmss(totalSec(steps));
 window.__test = { PLAN, stagePool, buildSession, totalSec, planInfo, mergeData }; // used by the test script
 
 /* ================= sound, voice, screen ================= */
@@ -424,7 +450,7 @@ function onStepStart() {
   for (let i = P.idx - 1; i >= 0 && !prev; i--) if (isItem(P.steps[i])) prev = P.steps[i];
   const part = !prev || prev.phase !== next.phase ? { warmup: 'Warmup. ', work: 'Main part. ', cooldown: 'Cooldown. ' }[next.phase] : '';
   beep(660, 0.25);
-  say(part + 'Next: ' + spoken(next.name) + (next.side ? '. Left side' : ''));
+  say(part + 'Next: ' + spoken(next.name) + (next.side ? '. Left side' : '') + (next.reps ? '. ' + next.reps.replace(' s', ' seconds') : ''));
 }
 function finishStep() {
   const s = P.steps[P.idx];
@@ -433,7 +459,7 @@ function finishStep() {
 function tick() {
   if (!P) return;
   let el = elapsed();
-  while (!P.paused && el >= P.steps[P.idx].dur) {
+  while (!P.paused && !P.steps[P.idx].reps && el >= P.steps[P.idx].dur) {
     finishStep();
     const carry = el - P.steps[P.idx].dur;
     P.idx++;
@@ -443,7 +469,9 @@ function tick() {
     el = elapsed();
   }
   const s = P.steps[P.idx], rem = s.dur - el;
-  if (s.phase !== 'switch') [3, 2, 1].forEach(k => { if (rem <= k && rem > k - 1 && !P.beeped[k]) { P.beeped[k] = 1; beep(880, 0.1); } });
+  const hold = s.reps && /^Hold (\d+) s/.exec(s.reps);
+  if (hold && el >= Number(hold[1]) && !P.beeped.hold) { P.beeped.hold = 1; beep(1318, 0.3); }
+  if (s.phase !== 'switch' && !s.reps) [3, 2, 1].forEach(k => { if (rem <= k && rem > k - 1 && !P.beeped[k]) { P.beeped[k] = 1; beep(880, 0.1); } });
   drawPlayer(el);
 }
 function drawPlayer(el) {
@@ -454,8 +482,8 @@ function drawPlayer(el) {
   const done = P.steps.slice(0, P.idx + 1).filter(isExercise).length;
   $('#pCount').textContent = Math.min(items, isItem(s) || s.phase === 'switch' ? done : done + 1) + ' / ' + items;
   const before = totalSec(P.steps.slice(0, P.idx)) + el, total = totalSec(P.steps);
-  $('#pTotal').textContent = mmss(before) + ' / ' + mmss(total);
-  $('#pBar div').style.width = (before / total * 100) + '%';
+  $('#pTotal').textContent = mmss(before) + ' / ' + timeText(P.steps);
+  $('#pBar div').style.width = Math.min(100, before / total * 100) + '%';
   const nIdx = nextItemIndex(P.idx + 1);
   const next = nIdx >= 0 ? P.steps[nIdx] : null;
   const waiting = !isItem(s), show = waiting ? next : s;
@@ -464,12 +492,13 @@ function drawPlayer(el) {
   $('#pName').textContent = cap(show.name);
   $('#pHow').textContent = HOW[show.name];
   $('#pVideo').href = videoUrl(show.name);
-  $('#pHint').textContent = show.side ? show.side + ' side' : '';
+  $('#pHint').textContent = show.side ? show.side + ' side' : show.reps || '';
   $('#pNext').innerHTML = waiting ? '&nbsp;' : next ? 'Next: <b>' + esc(next.side === 'Right' ? 'Right side' : cap(next.name)) + '</b>' : 'Last one';
-  $('#pTime').textContent = Math.max(0, Math.ceil(s.dur - el));
-  $('#pStepBar div').style.width = Math.min(100, el / s.dur * 100) + '%';
+  const hold = s.reps && /^Hold (\d+) s/.exec(s.reps);
+  $('#pTime').textContent = s.reps ? mmss(el) : Math.max(0, Math.ceil(s.dur - el)); // a target step counts up
+  $('#pStepBar div').style.width = (s.reps ? (hold ? Math.min(100, el / hold[1] * 100) : 0) : Math.min(100, el / s.dur * 100)) + '%';
   $('#pPaused').textContent = P.paused ? 'PAUSED · tap to continue' : '';
-  $('#pPause').textContent = P.paused ? 'Continue' : 'Pause';
+  $('#pPause').textContent = s.reps ? 'Done' : P.paused ? 'Continue' : 'Pause';
 }
 function togglePause() {
   if (!P) return;
@@ -520,7 +549,11 @@ function endSession(status) {
 }
 $('#pTap').addEventListener('click', togglePause);
 $('#pVideo').addEventListener('click', e => { e.stopPropagation(); if (P && !P.paused) togglePause(); }); // the workout waits
-$('#pPause').addEventListener('click', togglePause);
+$('#pPause').addEventListener('click', () => {
+  if (!P || !P.steps[P.idx].reps) { togglePause(); return; }
+  P.results[P.idx] = 'done'; P.paused = false; // a target step ends when you tap Done
+  if (P.idx + 1 >= P.steps.length) endSession('finished'); else goTo(P.idx + 1);
+});
 $('#pSkip').addEventListener('click', skip);
 $('#pBack').addEventListener('click', back);
 function askEnd() { if (!P) return; if (!P.paused) togglePause(); $('#ask').classList.add('show'); }
@@ -542,9 +575,12 @@ $('#shClose').addEventListener('click', closeSheet);
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 
 /* ================= back button / back swipe ================= */
-// One extra history entry (the guard) is always on top. Back removes it: the app closes the open layer and
-// puts the guard back. On the main page the guard stays away for a moment, so a second back leaves the app.
-function guard() { if (!(history.state && history.state.guard)) history.pushState({ guard: 1 }, ''); }
+// Extra history entries (guards) sit on top of the app's first entry. Each back removes one and closes the open
+// layer. Chrome skips entries that a page adds without a tap, so guards are added only on a tap (and at the start).
+// On the main page, back goes down to the first entry: the next back leaves the app.
+const GUARDS = 10;
+let popSkip = 0;
+function guard() { let g = (history.state && history.state.g) || 0; while (g < GUARDS) history.pushState({ g: ++g }, ''); }
 function closeLayer() {
   if ($('#ask').classList.contains('show')) closeAsk();
   else if (P) askEnd();
@@ -556,12 +592,14 @@ function closeLayer() {
   return true;
 }
 window.addEventListener('popstate', () => {
-  if (history.state && history.state.guard) return;
-  if (closeLayer()) { guard(); return; }
+  if (popSkip) { popSkip--; return; }
+  if (closeLayer()) return;
   toast('Swipe back again to leave');
+  const g = (history.state && history.state.g) || 0;
+  if (g) { popSkip = 1; history.go(-g); }
   setTimeout(guard, 2600); // as long as the message is visible
 });
-document.addEventListener('click', guard, true); // any tap puts it back at once
+document.addEventListener('click', guard, true); // a tap fills the guards up again
 guard();
 
 /* ================= screens ================= */
@@ -584,7 +622,7 @@ function streak() {
 }
 
 function exRow(n) {
-  return '<button class="ex" data-ex="' + esc(n) + '"><span>' + esc(cap(n)) + (PLAN.sided.includes(n) ? ' <span class="tag">2 × ' + SIDE + ' s</span>' : '') + '</span><span class="muted">›</span></button>';
+  return '<button class="ex" data-ex="' + esc(n) + '"><span>' + esc(cap(n)) + (PLAN.sided.includes(n) ? ' <span class="tag">2 × ' + SIDE + ' s</span>' : PLAN.reps[n] ? ' <span class="tag">' + esc(PLAN.reps[n]) + '</span>' : '') + '</span><span class="muted">›</span></button>';
 }
 function viewToday() {
   const t = ymd(now()), info = planInfo(t);
@@ -597,16 +635,16 @@ function viewToday() {
   const groups = [['warmup', 'Warmup'], ['work', 'Main'], ['cooldown', 'Cooldown']].map(([ph, title]) => {
     const it = list.filter(x => x.phase === ph);
     if (!it.length) return '';
-    const per = ph === 'work' ? (info.type === 'E' ? '2 min' : '40 s') : '30 s';
-    return '<h2>' + title + ' · ' + it.length + ' × ' + per + '</h2>' + it.map(x => exRow(x.name)).join('');
+    const per = ph === 'work' ? (info.type === 'E' ? '2 min' : it.some(x => x.reps) ? '' : '40 s') : '30 s';
+    return '<h2>' + title + ' · ' + it.length + (per ? ' × ' + per : '') + '</h2>' + it.map(x => exRow(x.name)).join('');
   }).join('');
   return '<div class="spread" style="margin:4px 0 12px"><h1 style="margin:0;white-space:nowrap">' + niceDate(t) + '</h1>' +
     '<div id="bstatus" class="status ' + s.cls + '" style="text-align:right">' + esc(s.txt) + '</div></div>' +
     '<div class="card"><div class="big" style="margin:0 0 12px">' + esc(dayTitle) + '</div>' +
-    (info.type !== 'E' && PLAN.days[info.type].outside ? '<div class="muted" style="margin:-6px 0 12px">At the bars outside. The walk there is part of the warmup.</div>' : '') +
+    (info.type !== 'E' && PLAN.days[info.type].outside ? '<div class="muted" style="margin:-6px 0 12px">At the bars outside. The walk there is part of the warmup. Bar exercises: tap Done when the target is done.</div>' : '') +
     (info.type === 'E' ? '<div class="muted" style="margin-bottom:12px">Full warmup, 2 min easy march, full cooldown.</div>' :
       '<div class="chips" style="margin-bottom:12px">' + Object.keys(LEVELS).map(Number).map(m => '<button data-min="' + m + '" class="' + (m === mins ? 'on' : '') + '">' + LEVELS[m] + '</button>').join('') + '</div>') +
-    '<button class="primary wide" id="start">' + (doneToday ? 'Start again' : 'Start') + ' · ' + mmss(totalSec(steps)) + '</button>' +
+    '<button class="primary wide" id="start">' + (doneToday ? 'Start again' : 'Start') + ' · ' + timeText(steps) + '</button>' +
     (doneToday ? '<div class="muted small" style="margin-top:8px">Done today ✓</div>' : '') + '</div>' +
     '<div class="card">' + groups + '</div>';
 }
