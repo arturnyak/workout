@@ -149,7 +149,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <script src="exercises.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -159,68 +159,64 @@ const PLAN = {
     A: { title: 'Legs + glutes + cardio',
       warmup: ['dynamic side bends','standing hip rotations','deep side to side lunge','malasana squat','full lunge leg rolls','90/90 flip hip mobility'],
       warmup20: ['active calf & hamstring stretch','roll down'],
-      main: ['bodyweight squat','glute bridge','side lunge','high-knee march','donkey kicks','curtsey lunges','sumo squat','fire hydrants','wall sit','step jacks','dead bug','glute bridge hold'],
-      main20: ['prisoner squat','side-lying leg raises','good mornings','shadow boxing'],
+      main: ['prisoner squat','single-leg glute bridge','side lunge','high-knee march','donkey kicks','sumo squat','wall sit','step jacks','fire hydrants','good mornings','dead bug','glute bridge hold'],
+      main20: ['curtsey lunges','side-lying leg raises','shadow boxing','single-leg stand'],
       main25: ['5 oclock lunges','skater steps','pendulum hamstring stretch','heel taps'],
       cool: ['lizard lunge','figure 4 stretch','hip flexor stretch','seated hamstring stretch'],
       cool20: ['knees to chest stretch',"child's pose"],
       cool25: ['spinal twist','seated lower back stretch'],
       warmup35: ['chest opener with rotations','lunge with thoracic rotations'],
-      main35: ['split squat','standing side crunch','single-leg stand','bird dogs','high-knee march','side plank','step jacks','wood chops'],
+      main35: ['split squat','standing side crunch','bird dogs','burpee walk','side plank','wood chops','leg raises','windshield wipers'],
       cool35: ['cat to cow stretch','cobra'] },
     B: { title: 'Push + core',
       warmup: ['elbow rotations','wrist warmup','cross body shoulder stretch','chest opener with rotations','roll down','overhead lat stretch'],
       warmup20: ['dynamic side bends','lunge with thoracic rotations'],
-      main: ['kneeling push-ups','heel taps','elbow plank','reverse plank tricep dips','v sit bicycles','shadow boxing','kneeling diamond push up','flutter kicks','side plank','pseudo push ups','hollow body hold','plank punches'],
-      main20: ['kneeling archer push-ups','commando plank','sit up','high plank walk out'],
-      main25: ['wave push up','spider + cross plank','extended suitcase crunch','step jacks'],
+      main: ['full push-up','heel taps','shoulder taps','reverse plank tricep dips','v sit bicycles','shadow boxing','kneeling diamond push up','flutter kicks','side plank','kneeling push-ups','hollow body hold','plank punches'],
+      main20: ['kneeling archer push-ups','commando plank','sit up','prone Y-T-W raises'],
+      main25: ['wave push up','spider + cross plank','extended suitcase crunch','reverse snow angels'],
       cool: ['cobra',"child's pose",'plank to downward dogs','spinal twist'],
       cool20: ['cat to cow stretch','overhead lat stretch'],
       cool25: ['knees to chest stretch','seated lower back stretch'],
       warmup35: ['standing hip rotations','deep side to side lunge'],
-      main35: ['incline push-up','dead bug','shoulder taps','bodyweight squat','superman','skater steps','airplane plank','shadow boxing'],
+      main35: ['incline push-up','dead bug','pseudo push ups','bodyweight squat','superman','skater steps','airplane plank','elbow plank'],
       cool35: ['hip flexor stretch','figure 4 stretch'] },
-    C: { title: 'Back + core + cardio',
-      warmup: ['roll down','lunge with thoracic rotations','chest opener with rotations','overhead lat stretch','active calf & hamstring stretch','dynamic side bends'],
-      warmup20: ['elbow rotations','standing hip rotations'],
-      main: ['superman','single-leg glute bridge','bird dogs','skater steps','prone Y-T-W raises','wood chops','reverse snow angels','elbow to knee bird dogs','shoulder taps','burpee walk','windshield wipers','standing side crunch'],
-      main20: ['airplane plank','hollow body hold','high-knee march','dead bug'],
-      main25: ['elbow plank','step jacks','glute bridge','leg raises'],
-      cool: ['cat to cow stretch',"child's pose",'overhead lat stretch','seated lower back stretch'],
-      cool20: ['cobra','spinal twist'],
-      cool25: ['figure 4 stretch','seated hamstring stretch'],
-      warmup35: ['cross body shoulder stretch','wrist warmup'],
-      main35: ['bodyweight squat','reverse snow angels','side plank','superman','shadow boxing','prone Y-T-W raises','heel taps','skater steps'],
-      cool35: ['lizard lunge','knees to chest stretch'] },
+    // Outside at the bars: only standing and bar exercises, nothing on the ground.
+    C: { title: 'Bars outside + legs', outside: 1,
+      warmup: ['standing hip rotations','elbow rotations','wrist warmup','cross body shoulder stretch','chest opener with rotations','dynamic side bends'],
+      warmup20: ['overhead lat stretch','deep side to side lunge'],
+      main: ['dead hang','table rows','skater steps','scapular pull','support hold','feet-raised table rows','wood chops','high-knee march','dead hang','table rows','standing side crunch','shadow boxing'],
+      main20: ['arch hang','step jacks','sumo squat','brisk walk'],
+      main25: ['top hold','good mornings','prisoner squat','curtsey lunges'],
+      cool: ['overhead lat stretch','cross body shoulder stretch','active calf & hamstring stretch','roll down'],
+      cool20: ['deep side to side lunge','standing hip rotations'],
+      cool25: ['malasana squat','chest opener with rotations'],
+      warmup35: ['active calf & hamstring stretch','malasana squat'],
+      main35: ['split squat','side lunge','5 oclock lunges','single-leg stand','bodyweight squat','pendulum hamstring stretch','calf raise','scapular pull'],
+      cool35: ['wrist warmup','dynamic side bends'] },
     E: { title: 'Easy day' }
   },
-  // A stage replaces the first 12 main exercises of a day (main). Without it, the list above stays.
-  // more: in the pool of the stage, but not in its sessions yet.
+  // A stage can replace the first 12 main exercises of a day (main). Without it, the list above stays.
+  // Bar exercises go only into day C (outside). more: in the pool of the stage, but not in its sessions yet.
   stages: [
-    { name: 'Base', goal: 'A daily habit, fat loss, good form.',
-      test: ['8 slow full push-ups', '8 slow table rows (outside)', '60 s elbow plank'], main: {},
-      more: ['full push-up','single-leg glute bridge','calf raise','table rows','feet-raised table rows','brisk walk','hip thrust','prayer pulse','single leg push up','suitcase sit up','scissor kicks','elbow to knee bird dogs'] },
-    { name: 'Pull-up prep', goal: 'The first strict pull-up.', needs: 'Needs a pull-up bar and a band.',
-      test: ['30 s dead hang', '5 negative pull-ups, 5 s each', '1 strict pull-up'],
-      main: {
-        A: ['split squat','single-leg glute bridge','side lunge','high-knee march','donkey kicks','curtsey lunges','sumo squat','fire hydrants','wall sit','single-leg stand','calf raise','dead hang'],
-        B: ['full push-up','heel taps','elbow plank','reverse plank tricep dips','v sit bicycles','shadow boxing','incline push-up','flutter kicks','side plank','pseudo push ups','hollow body hold','plank punches'],
-        C: ['scapular pull','negative pull-up','bird dogs','skater steps','band pull-up','wood chops','top hold','feet-raised table rows','shoulder taps','arch hang','standing side crunch','dead hang'] },
-      more: ['pull-up','brisk walk'] },
-    { name: 'Strength', goal: 'Many clean pull-ups and dips.', needs: 'Needs a pull-up bar and dip bars.',
+    { name: 'Base', goal: 'A daily habit, fat loss, good form.', needs: 'Days C (Wed, Sat) are at the bars outside.',
+      test: ['8 slow full push-ups', '8 slow table rows', '30 s support hold on the dip bars'], main: {},
+      more: ['high plank walk out','hip thrust','prayer pulse','single leg push up','suitcase sit up','scissor kicks','elbow to knee bird dogs','glute bridge','kneeling push-ups'] },
+    { name: 'Pull-up prep', goal: 'The first strict pull-up.', needs: 'Days C (Wed, Sat) are at the bars outside. A band is optional.',
+      test: ['5 negative pull-ups, 5 s each', '1 strict pull-up', '5 slow dips'],
+      main: { C: ['dead hang','scapular pull','negative pull-up','skater steps','table rows','negative dip','support hold','high-knee march','feet-raised table rows','negative pull-up','wood chops','standing side crunch'] },
+      more: ['band pull-up','pull-up','dip'] },
+    { name: 'Strength', goal: 'Many clean pull-ups and dips.', needs: 'Days C (Wed, Sat) are at the bars outside.',
       test: ['10 strict pull-ups', '10 dips', '1 chest-to-bar pull-up'],
       main: {
-        A: ['split squat','single-leg glute bridge','side lunge','high-knee march','donkey kicks','curtsey lunges','prisoner squat','fire hydrants','wall sit','single-leg stand','calf raise','dead hang'],
-        B: ['full push-up','negative dip','elbow plank','support hold','v sit bicycles','pike push-up','dip','shadow boxing','side plank','pseudo push ups','hollow body hold','dip'],
-        C: ['scapular pull','pull-up','bird dogs','chin-up','skater steps','negative pull-up','hanging knee raise','feet-raised table rows','pull-up','shoulder taps','hanging leg raise','standing side crunch'] },
-      more: ['chest-to-bar pull-up','top hold','band pull-up','brisk walk'] },
-    { name: 'Muscle-up', goal: 'The first strict muscle-up, then 5.', needs: 'Needs a high bar with free space above it, and dip bars.',
+        B: ['full push-up','heel taps','shoulder taps','pike push-up','v sit bicycles','shadow boxing','single leg push up','flutter kicks','side plank','full push-up','hollow body hold','plank punches'],
+        C: ['scapular pull','pull-up','dip','chin-up','skater steps','negative pull-up','dip','hanging knee raise','feet-raised table rows','pull-up','negative dip','hanging leg raise'] },
+      more: ['chest-to-bar pull-up','band pull-up','dead hang'] },
+    { name: 'Muscle-up', goal: 'The first strict muscle-up, then 5.', needs: 'Days C are at a high bar with free space above it, and dip bars.',
       test: ['1 clean strict muscle-up', 'Then 5 in a row'],
       main: {
-        A: ['split squat','single-leg glute bridge','side lunge','high-knee march','donkey kicks','curtsey lunges','prisoner squat','fire hydrants','wall sit','single-leg stand','calf raise','dead hang'],
-        B: ['full push-up','straight bar dip','elbow plank','dip','v sit bicycles','pike push-up','straight bar dip','shadow boxing','side plank','dip','hollow body hold','pseudo push ups'],
-        C: ['scapular pull','strict muscle-up','bird dogs','explosive pull-up','false grip hang','shoulder taps','chest-to-bar pull-up','negative muscle-up','standing side crunch','jumping muscle-up','hanging leg raise','weighted pull-up'] },
-      more: ['pull-up','chin-up','brisk walk'] }
+        B: ['full push-up','heel taps','shoulder taps','pike push-up','v sit bicycles','shadow boxing','single leg push up','flutter kicks','side plank','full push-up','hollow body hold','plank punches'],
+        C: ['scapular pull','strict muscle-up','straight bar dip','explosive pull-up','false grip hang','dip','chest-to-bar pull-up','negative muscle-up','straight bar dip','jumping muscle-up','hanging leg raise','weighted pull-up'] },
+      more: ['pull-up','chin-up','dead hang'] }
   ],
   // weekday (0 = Sunday) -> day type
   week: ['E','A','B','C','A','B','C'],
@@ -607,6 +603,7 @@ function viewToday() {
   return '<div class="spread" style="margin:4px 0 12px"><h1 style="margin:0;white-space:nowrap">' + niceDate(t) + '</h1>' +
     '<div id="bstatus" class="status ' + s.cls + '" style="text-align:right">' + esc(s.txt) + '</div></div>' +
     '<div class="card"><div class="big" style="margin:0 0 12px">' + esc(dayTitle) + '</div>' +
+    (info.type !== 'E' && PLAN.days[info.type].outside ? '<div class="muted" style="margin:-6px 0 12px">At the bars outside. The walk there is part of the warmup.</div>' : '') +
     (info.type === 'E' ? '<div class="muted" style="margin-bottom:12px">Full warmup, 2 min easy march, full cooldown.</div>' :
       '<div class="chips" style="margin-bottom:12px">' + Object.keys(LEVELS).map(Number).map(m => '<button data-min="' + m + '" class="' + (m === mins ? 'on' : '') + '">' + LEVELS[m] + '</button>').join('') + '</div>') +
     '<button class="primary wide" id="start">' + (doneToday ? 'Start again' : 'Start') + ' · ' + mmss(totalSec(steps)) + '</button>' +
