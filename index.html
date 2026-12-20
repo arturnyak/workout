@@ -55,6 +55,7 @@ ol.list{margin:0;padding-left:22px} ol.list li{padding:2px 0}
 #shHow{margin-top:10px;font-size:18px;line-height:1.45}
 #pHow{font-size:19px;line-height:1.4;max-width:34ch;min-height:5.6em}
 #pVideo{display:inline-flex;align-items:center;padding:8px 16px;min-height:44px;margin:6px 0 10px;font-size:15px;text-decoration:none}
+.tgt{margin-top:8px} .tgt b{min-width:72px;text-align:center;font-size:20px;font-variant-numeric:tabular-nums} .tgt button{min-width:56px;font-size:22px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted)}
 /* bottom nav */
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f12;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
@@ -128,6 +129,7 @@ nav button.on{color:var(--accent);font-weight:700}
 
 <div id="sheet"><div>
   <div class="big" id="shName"></div>
+  <div id="shTarget"></div>
   <div id="shHow"></div>
   <a class="btn" id="shVideo" target="_blank" rel="noopener">Watch on YouTube (needs internet)</a>
   <button class="primary wide" id="shClose">Close</button>
@@ -149,7 +151,7 @@ nav button.on{color:var(--accent);font-weight:700}
 <script src="exercises.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 
 /* ================= PLAN (copied from workout-plan.md) ================= */
 const PLAN = {
@@ -208,14 +210,16 @@ const PLAN = {
       cool35: ['lizard lunge','knees to chest stretch'] },
     E: { title: 'Easy day' }
   },
-  // Bar exercises have a target, not a time: tap Done when it is done. "Hold N s" beeps at N s.
-  reps: {
-    'dead hang': 'Hold 40 s', 'table rows': '5 reps', 'feet-raised table rows': '4 reps', 'scapular pull': '6 reps',
-    'support hold': 'Hold 20 s', 'arch hang': '5 reps', 'top hold': 'Hold 10 s', 'negative pull-up': '3 reps, 5 s down',
-    'negative dip': '3 reps, 5 s down', 'band pull-up': '5 reps', 'pull-up': '3 reps', 'chin-up': '3 reps', 'dip': '5 reps',
-    'hanging knee raise': '6 reps', 'hanging leg raise': '5 reps', 'chest-to-bar pull-up': '2 reps', 'explosive pull-up': '3 reps',
-    'weighted pull-up': '3 reps', 'false grip hang': 'Hold 20 s', 'straight bar dip': '5 reps', 'jumping muscle-up': '3 reps',
-    'negative muscle-up': '2 reps', 'strict muscle-up': '2 reps'
+  // Bar exercises have a target, not a time: tap Done when it is done. hold: seconds (beep at the end), reps,
+  // kg: extra weight. These are the start values; the app keeps changes for each stage in data.targets.
+  targets: {
+    'dead hang': { hold: 40 }, 'table rows': { reps: 5 }, 'feet-raised table rows': { reps: 4 }, 'scapular pull': { reps: 6 },
+    'support hold': { hold: 20 }, 'arch hang': { reps: 5 }, 'top hold': { hold: 10 },
+    'negative pull-up': { reps: 3, note: '5 s down' }, 'negative dip': { reps: 3, note: '5 s down' },
+    'band pull-up': { reps: 5, note: 'the lightest band that works' }, 'pull-up': { reps: 3 }, 'chin-up': { reps: 3 }, 'dip': { reps: 5 },
+    'hanging knee raise': { reps: 6 }, 'hanging leg raise': { reps: 5 }, 'chest-to-bar pull-up': { reps: 2 }, 'explosive pull-up': { reps: 3 },
+    'weighted pull-up': { reps: 3, kg: 2.5 }, 'false grip hang': { hold: 20 }, 'straight bar dip': { reps: 5 }, 'jumping muscle-up': { reps: 3 },
+    'negative muscle-up': { reps: 2, note: 'slowly down' }, 'strict muscle-up': { reps: 2 }
   },
   // A stage can replace the first 12 main exercises of a day (main). Without it, the list above stays.
   // Bar exercises go only into day C (outside). more: in the pool of the stage, but not in its sessions yet.
@@ -273,15 +277,21 @@ function emptyData() { return { version: 1, workouts: {}, weights: {} }; }
 let data = load(DATA_KEY, emptyData());
 let cfg = load(CFG_KEY, {});
 cfg = Object.assign({ mins: 15, stage: 1, voice: true, url: '', key: '', lastSync: 0, lastError: '' }, cfg);
+if (data.prefs && data.prefs.stage) cfg.stage = data.prefs.stage.v;
 function load(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v || def; } catch (e) { return def; } }
+// The stage is in the data too, so the backup keeps it.
+function stageFromData() { if (data.prefs && data.prefs.stage) cfg.stage = data.prefs.stage.v; }
 function saveData() { localStorage.setItem(DATA_KEY, JSON.stringify(data)); }
 function saveCfg() { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 // Same merge as apps-script/Code.gs: per record, the newer "updated" wins. Deleted records stay as markers.
 function mergeData(a, b) {
+  // Every key that holds records (workouts, weights, targets, prefs, and any later one) merges the same way.
   const out = { version: 1, workouts: {}, weights: {} };
-  ['workouts', 'weights'].forEach(k => {
+  const keys = new Set([a, b].flatMap(x => Object.keys(x || {}).filter(k => x[k] && typeof x[k] === 'object' && !Array.isArray(x[k]))));
+  keys.forEach(k => {
+    out[k] = out[k] || {};
     const A = (a && a[k]) || {}, B = (b && b[k]) || {};
     Object.keys(A).forEach(id => { out[k][id] = A[id]; });
     Object.keys(B).forEach(id => {
@@ -307,7 +317,7 @@ async function sync(manual) {
     const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ key: cfg.key, action: 'sync', today: ymd(new Date()), data }), redirect: 'follow' });
     const j = await res.json();
     if (!j.ok) throw new Error(j.error || 'backup refused');
-    data = mergeData(data, j.data); saveData();
+    data = mergeData(data, j.data); saveData(); stageFromData();
     cfg.lastSync = Date.now(); cfg.lastError = '';
     if (manual) toast('Backup done');
   } catch (e) {
@@ -365,15 +375,29 @@ function planInfo(dateStr) {
 const PREP = { warmup: 5, work: 10, cooldown: 5 }; // seconds to get ready before each exercise
 const SIDE = 30, SWITCH = 3; // seconds for each side, and between the sides
 // One exercise: one step, or left + switch + right.
+// The target of a bar exercise in a stage: the start value, changed by the user (data.targets["stage|name"]).
+function target(name, stage) { return Object.assign({}, PLAN.targets[name], (data.targets || {})[stage + '|' + name]); }
+function targetText(name, stage) {
+  const t = target(name, stage);
+  return (t.hold ? 'Hold ' + t.hold + ' s' : t.reps + ' reps') + (t.kg ? ', +' + t.kg + ' kg' : '') + (t.note ? ', ' + t.note : '');
+}
+function setTarget(name, stage, key, step) {
+  const t = target(name, stage), min = key === 'kg' ? 0 : 1;
+  t[key] = Math.max(min, Math.round(((t[key] || 0) + step) * 100) / 100);
+  data.targets = data.targets || {};
+  const id = stage + '|' + name;
+  data.targets[id] = { id, hold: t.hold, reps: t.reps, kg: t.kg, updated: Date.now() };
+  saveData(); changed();
+}
 const REP_EST = 60; // seconds a target step counts in the total time (a guess)
-function st(phase, name, dur) {
-  if (phase === 'work' && PLAN.reps[name]) return [{ phase, name, dur: REP_EST, reps: PLAN.reps[name] }];
+function st(phase, name, dur, stage = cfg.stage) {
+  if (phase === 'work' && PLAN.targets[name]) return [{ phase, name, dur: REP_EST, reps: targetText(name, stage) }];
   if (!PLAN.sided.includes(name)) return [{ phase, name, dur }];
   return [{ phase, name, dur: SIDE, side: 'Left' }, { phase: 'switch', name: '', dur: SWITCH }, { phase, name, dur: SIDE, side: 'Right' }];
 }
 function buildSession(type, minutes, stage = cfg.stage) {
   const s = [];
-  const add = (phase, name, dur) => { s.push({ phase: 'prep', name: '', dur: PREP[phase] }, ...st(phase, name, dur)); };
+  const add = (phase, name, dur) => { s.push({ phase: 'prep', name: '', dur: PREP[phase] }, ...st(phase, name, dur, stage)); };
   if (type === 'E') {
     PLAN.warmupAll.forEach(n => add('warmup', n, 30));
     add('work', 'high-knee march', 120);
@@ -450,7 +474,7 @@ function onStepStart() {
   for (let i = P.idx - 1; i >= 0 && !prev; i--) if (isItem(P.steps[i])) prev = P.steps[i];
   const part = !prev || prev.phase !== next.phase ? { warmup: 'Warmup. ', work: 'Main part. ', cooldown: 'Cooldown. ' }[next.phase] : '';
   beep(660, 0.25);
-  say(part + 'Next: ' + spoken(next.name) + (next.side ? '. Left side' : '') + (next.reps ? '. ' + next.reps.replace(' s', ' seconds') : ''));
+  say(part + 'Next: ' + spoken(next.name) + (next.side ? '. Left side' : '') + (next.reps ? '. ' + next.reps.replace(/ s\b/g, ' seconds').replace('+', 'plus ') : ''));
 }
 function finishStep() {
   const s = P.steps[P.idx];
@@ -564,11 +588,25 @@ $('#askEnd').addEventListener('click', () => { closeAsk(); if (P) endSession('st
 
 /* ================= exercise sheet ================= */
 function videoUrl(name) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent('how to ' + name + ' exercise'); }
-function openSheet(name) {
+let sheetEx = null;
+function openSheet(name, stage = cfg.stage) {
+  sheetEx = { name, stage };
   $('#shName').textContent = cap(name);
+  drawTarget();
   $('#shHow').textContent = HOW[name];
   $('#shVideo').href = videoUrl(name);
   $('#sheet').classList.add('show');
+}
+function drawTarget() {
+  const { name, stage } = sheetEx, t = PLAN.targets[name] && target(name, stage), el = $('#shTarget');
+  if (!t) { el.innerHTML = ''; return; }
+  const row = (key, label) => '<div class="spread tgt"><span>' + label + '</span><span class="row" style="flex-wrap:nowrap">' +
+    '<button data-tg="' + key + '" data-step="-' + (key === 'hold' ? 5 : key === 'kg' ? 2.5 : 1) + '" aria-label="less">−</button><b>' + t[key] + (key === 'hold' ? ' s' : key === 'kg' ? ' kg' : '') + '</b>' +
+    '<button data-tg="' + key + '" data-step="' + (key === 'hold' ? 5 : key === 'kg' ? 2.5 : 1) + '" aria-label="more">+</button></span></div>';
+  el.innerHTML = '<div class="muted small" style="margin-top:8px">Target in stage ' + stage + ' (' + esc(PLAN.stages[stage - 1].name) + ')</div>' +
+    (t.hold ? row('hold', 'Hold') : row('reps', 'Reps')) + (t.kg !== undefined ? row('kg', 'Extra weight') : '') +
+    (t.note ? '<div class="muted small">' + esc(cap(t.note)) + '</div>' : '');
+  el.querySelectorAll('[data-tg]').forEach(b => b.addEventListener('click', () => { setTarget(name, stage, b.dataset.tg, Number(b.dataset.step)); drawTarget(); if (!P) render(); }));
 }
 const closeSheet = () => $('#sheet').classList.remove('show');
 $('#shClose').addEventListener('click', closeSheet);
@@ -621,8 +659,8 @@ function streak() {
   return n;
 }
 
-function exRow(n) {
-  return '<button class="ex" data-ex="' + esc(n) + '"><span>' + esc(cap(n)) + (PLAN.sided.includes(n) ? ' <span class="tag">2 × ' + SIDE + ' s</span>' : PLAN.reps[n] ? ' <span class="tag">' + esc(PLAN.reps[n]) + '</span>' : '') + '</span><span class="muted">›</span></button>';
+function exRow(n, stage = cfg.stage) {
+  return '<button class="ex" data-ex="' + esc(n) + '" data-st="' + stage + '"><span>' + esc(cap(n)) + (PLAN.sided.includes(n) ? ' <span class="tag">2 × ' + SIDE + ' s</span>' : PLAN.targets[n] ? ' <span class="tag">' + esc(targetText(n, stage)) + '</span>' : '') + '</span><span class="muted">›</span></button>';
 }
 function viewToday() {
   const t = ymd(now()), info = planInfo(t);
@@ -756,8 +794,8 @@ function viewStage() {
     '<div class="card"><div>' + esc(s.goal) + '</div>' + (s.needs ? '<div class="muted" style="margin-top:6px">' + esc(s.needs) + '</div>' : '') +
     '<h2>Move up when you can do</h2><ol class="list">' + s.test.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>' +
     '<button class="primary wide" id="stUse" style="margin-top:14px"' + (on ? ' disabled' : '') + '>' + (on ? 'You are in this stage' : 'Use this stage') + '</button></div>' +
-    '<div class="card"><h2 style="margin-top:0">Main exercises · ' + pool.used.length + '</h2>' + pool.used.map(exRow).join('') +
-    '<h2>Extra, not in the sessions · ' + pool.more.length + '</h2>' + pool.more.map(exRow).join('') + '</div>';
+    '<div class="card"><h2 style="margin-top:0">Main exercises · ' + pool.used.length + '</h2>' + pool.used.map(n => exRow(n, stageOpen)).join('') +
+    '<h2>Extra, not in the sessions · ' + pool.more.length + '</h2>' + pool.more.map(n => exRow(n, stageOpen)).join('') + '</div>';
 }
 function viewSettings() {
   if (stageOpen) return viewStage();
@@ -782,7 +820,7 @@ function bind() {
   const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
   // today
   document.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', () => { cfg.mins = Number(b.dataset.min); saveCfg(); render(); }));
-  document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.ex)));
+  document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.ex, Number(b.dataset.st))));
   on('#start', 'click', () => { const info = planInfo(ymd(now())); startSession(info.type, info.minutes); });
   // done
   const saveDone = withWeight => {
@@ -826,7 +864,7 @@ function bind() {
   on('#sSync', 'click', () => sync(true));
   document.querySelectorAll('[data-stage]').forEach(b => b.addEventListener('click', () => { stageOpen = Number(b.dataset.stage); render(); scrollTo(0, 0); }));
   on('#stBack', 'click', closeLayer);
-  on('#stUse', 'click', () => { cfg.stage = stageOpen; saveCfg(); render(); toast('Stage ' + cfg.stage + ': ' + PLAN.stages[cfg.stage - 1].name); });
+  on('#stUse', 'click', () => { cfg.stage = stageOpen; saveCfg(); data.prefs = data.prefs || {}; data.prefs.stage = { v: stageOpen, updated: Date.now() }; saveData(); changed(); render(); toast('Stage ' + cfg.stage + ': ' + PLAN.stages[cfg.stage - 1].name); });
   on('#sVoice', 'change', e => { cfg.voice = e.target.checked; saveCfg(); });
   on('#sExport', 'click', exportFile);
   on('#sImport', 'click', () => $('#sFile').click());
@@ -849,7 +887,7 @@ async function importFile(e) {
     const inc = JSON.parse(await f.text());
     if (!inc || typeof inc !== 'object' || (!inc.workouts && !inc.weights)) throw new Error('not a workout backup file');
     const before = liveWeights().length + liveWorkouts().length;
-    data = mergeData(data, inc); saveData();
+    data = mergeData(data, inc); saveData(); stageFromData();
     toast('Imported. New records: ' + (liveWeights().length + liveWorkouts().length - before));
     render(); changed();
   } catch (err) { toast('Import failed: ' + err.message); }

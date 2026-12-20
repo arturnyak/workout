@@ -96,8 +96,12 @@ function doPost(e) {
 
 /** Same merge as in index.html: per record, the newer "updated" wins. */
 function mergeData(a, b) {
+  // Every key that holds records merges the same way, also keys that later app versions add.
   const out = { version: 1, workouts: {}, weights: {} };
-  ['workouts', 'weights'].forEach(function (k) {
+  const keys = {};
+  [a, b].forEach(function (x) { Object.keys(x || {}).forEach(function (k) { if (x[k] && typeof x[k] === 'object' && !Array.isArray(x[k])) keys[k] = 1; }); });
+  Object.keys(keys).forEach(function (k) {
+    out[k] = out[k] || {};
     const A = (a && a[k]) || {}, B = (b && b[k]) || {};
     Object.keys(A).forEach(function (id) { out[k][id] = A[id]; });
     Object.keys(B).forEach(function (id) {
